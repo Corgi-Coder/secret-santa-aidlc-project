@@ -1,0 +1,129 @@
+// The one escaping helper and the shared page parts (NFR3.1, BR5.1,
+// BR5.3, BR5.6). Every value goes into a page through `html`; a value skips
+// escaping only when it is itself the output of `html`.
+
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+class SafeHtml {
+  constructor(text) {
+    this.text = text;
+  }
+
+  toString() {
+    return this.text;
+  }
+}
+
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ENTITIES[character]);
+}
+
+function renderValue(value) {
+  if (value instanceof SafeHtml) {
+    return value.text;
+  }
+  if (Array.isArray(value)) {
+    return value.map(renderValue).join('');
+  }
+  if (value === null || value === undefined || value === false) {
+    return '';
+  }
+  return escapeHtml(value);
+}
+
+export function html(strings, ...values) {
+  let text = strings[0];
+  values.forEach((value, index) => {
+    text += renderValue(value) + strings[index + 1];
+  });
+  return new SafeHtml(text);
+}
+
+// The shared frame: skip link first, red header band, one main column.
+export function layout({ title, eventName, body }) {
+  return html`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} — Secret Santa</title>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-testid="skip-link">Skip to main content</a>
+<header class="site-header">
+<span class="site-title"><span class="star-icon" aria-hidden="true">★</span> Secret Santa</span>
+${eventName ? html`<span class="header-event-name">${eventName}</span>` : ''}
+</header>
+<main id="main" class="page-main" tabindex="-1">
+${body}
+</main>
+</body>
+</html>
+`.toString();
+}
+
+export const fieldId = (field) => `field-${field}`;
+const errorId = (field) => `error-${field}`;
+
+// BR5.3: a summary at the top linking to each field; focus moves to it
+// (site.js). An error with no field is listed without a link.
+export function errorSummary(errors) {
+  if (!errors || errors.length === 0) {
+    return '';
+  }
+  return html`<div class="error-summary" role="alert" tabindex="-1" data-testid="error-summary">
+<ul class="error-list">
+${errors.map((error) => html`<li>${error.field ? html`<a href="#${fieldId(error.field)}">${error.message}</a>` : error.message}</li>`)}
+</ul>
+</div>`;
+}
+
+// The message under a field, with a warning icon and the word "Error:".
+export function fieldError(errors, field) {
+  const error = errors?.find((item) => item.field === field);
+  if (!error) {
+    return '';
+  }
+  return html`<p class="field-error" id="${errorId(field)}"><span class="warning-icon" aria-hidden="true">⚠</span> ${error.message}</p>`;
+}
+
+export function describedBy(errors, field, hintId) {
+  const ids = [hintId, errors?.some((item) => item.field === field) ? errorId(field) : null].filter(Boolean);
+  return ids.join(' ');
+}
+
+// A text field: label, field, hint and message (BR5.6: labels tied to fields).
+export function textField({ field, name, label, hint, value, errors, testId, multiline = false, type = 'text', autocomplete = 'off' }) {
+  const id = fieldId(field);
+  const hintId = `hint-${field}`;
+  const described = describedBy(errors, field, hint ? hintId : null);
+  const invalid = errors?.some((item) => item.field === field);
+  const control = multiline
+    ? html`<textarea id="${id}" name="${name}" rows="3" aria-describedby="${described}"${invalid ? html` aria-invalid="true"` : ''} data-testid="${testId}">${value ?? ''}</textarea>`
+    : html`<input id="${id}" name="${name}" type="${type}" value="${value ?? ''}" autocomplete="${autocomplete}" aria-describedby="${described}"${invalid ? html` aria-invalid="true"` : ''} data-testid="${testId}">`;
+  return html`<div class="form-field${invalid ? ' form-field-error' : ''}">
+<label for="${id}">${label}</label>
+${control}
+${hint ? html`<p class="field-hint" id="${hintId}">${hint}</p>` : ''}
+${fieldError(errors, field)}
+</div>`;
+}
+
+// C-02 Copy link field (BR5.4): a read-only field, a Copy button and a
+// polite live region for "Copied".
+export function copyLink({ id, label, value, testId, buttonText = 'Copy' }) {
+  return html`<div class="copy-link">
+<label for="${id}">${label}</label>
+<div class="copy-link-row">
+<input id="${id}" type="text" readonly value="${value}" data-testid="${testId}-input">
+<button type="button" class="button-secondary copy-button" data-testid="${testId}-copy">${buttonText}</button>
+<span class="copy-status" aria-live="polite" data-testid="${testId}-copy-status"></span>
+</div>
+</div>`;
+}
+
+export function submitButton({ text, submittingText, testId }) {
+  return html`<button type="submit" class="button-primary" data-submitting-label="${submittingText}" data-testid="${testId}">${text}</button>`;
+}

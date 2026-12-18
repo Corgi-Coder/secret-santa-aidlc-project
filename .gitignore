@@ -28,3 +28,12 @@ aidlc/diagnostics/
 .aidlc/base-source-listing.tsv
 .claude/settings.local.json
 # END AI-DLC:gitignore
+
+# Secret Santa: event data, logs and backups stay on this computer (NFR1.1, NFR8.1)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+start-santa.ps1
+coverage/

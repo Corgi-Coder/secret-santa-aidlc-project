@@ -64,6 +64,12 @@
 <!-- Format: - ALWAYS [behavior] (affirmed [date]) -->
 <!-- Example: - ALWAYS use Result<T,E> for fallible operations in service layer (affirmed 2026-05-17) -->
 
+- ALWAYS ask the project owner before adding any library, framework or tool to the project, and add it only after the owner says yes. (affirmed 2026-12-17)
+
+- ALWAYS treat text typed by a user (names, emails, answers, gift expectations) as plain text, never as HTML, code or part of a CSS selector. (affirmed 2026-12-17)
+
+- ALWAYS ask the project owner directly about any visible UI issue before an approval point. (affirmed 2026-12-17)
+
 ## Corrections
 
 <!-- Project-specific corrections from human feedback. -->
