@@ -63,6 +63,8 @@
 
 
 
+- **Construction Verification Command**: "C:/Program Files/nodejs/node.exe" --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-exclude="test/**" "test/**/*.test.js"
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 

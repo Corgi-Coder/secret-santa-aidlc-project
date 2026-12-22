@@ -12506,3 +12506,324 @@
 **Question Shows**: sha256:188f3b10f579ecab14fbf9c1c16d312a938f01201a35f0fee553d2f535ad2bc1
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-22T09:37:13Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T09:38:19Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: typed
+**Message Id**: af0e8262
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, d70924aa
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T09:38:48Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 81cfc663
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, d70924aa
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-22T09:38:48Z
+**Event**: QUESTION_REPLIED
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Question**: Use this command to verify each completed Unit? `"C:/Program Files/nodejs/node.exe" --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-exclude="test/**" "test/**/*.test.js"`
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Verification Command Recorded
+**Timestamp**: 2026-12-22T09:38:51Z
+**Event**: VERIFICATION_COMMAND_RECORDED
+**Stage**: code-generation
+**Details**: Approve
+**Checkpoint**: Construction Verification Command
+**Command SHA-256**: a43e9ba21642b970479a10e3f556647a36a9d1b1a02023cdf6d7606d69415ac3
+**Command Label**: "C:/Program Files/nodejs/node.exe" --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-exclude="test/**" "test/**/*.test.js"
+**User Input**: Approve
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Person Reply**: Approve
+**Message Id**: 81cfc663
+**Git Name**: Corgi-Coder
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-22T09:39:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u1-walking-skeleton
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/rules.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md
+**Recorded**: sha256:d713cff36cd6a32f5724b487b3a92fe6e2d67744d07330ba5d906bebb30efbef
+**Current**: sha256:6d51ecde109985809de7d173a4c5c341dbbcfaec109238a8e2d41f63ef13b76b
+**Details**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/rules.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md changed after the walking skeleton Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-22T09:39:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u1-walking-skeleton
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/reliability-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/observability-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/scalability-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/tech-stack-decisions.md
+**Recorded**: sha256:88d856e6082fddccd37ea28c3c593f50a09fd66597b8130fb94fe124d33e1629
+**Current**: sha256:505c25f7a1c4aa4c9447c383c6da0b868237cf75bc785e7173e536fee561005b
+**Details**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/reliability-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/observability-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/scalability-requirements.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/tech-stack-decisions.md changed after the walking skeleton Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-22T09:39:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u1-walking-skeleton
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-design/reliability-design.md
+**Recorded**: sha256:eccc2b2c827747836a88f31529c669c10e534289079b5f6d5e5edc2e1148ad4a
+**Current**: sha256:10e8e6027ec1f0f29f1f86f2007e3d1d102cb631666c9aacdd58536a235e51b0
+**Details**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-design/reliability-design.md changed after the walking skeleton Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-22T09:39:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u1-walking-skeleton
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/infrastructure-specification.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md
+**Recorded**: sha256:5ad4fc001f9e9cfdbe4dfe7bf4df362f8447c731948dd488bb0d58d9bbc531fc
+**Current**: sha256:5f4a678cde6988e2daa96e6c0ad7b589eb76785405c1964c38f82e2c5cea8761
+**Details**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/infrastructure-specification.md, aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md changed after the walking skeleton Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-22T09:39:07Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u1-walking-skeleton
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-summary.md
+**Recorded**: sha256:23f9309a32eaa931d0665e923b88528a6f8bfeeddf4ad38791c55ae877960b21
+**Current**: sha256:b9c04f70561727e34aef7c635466f47b0fdc34c2848798a5d6908b66bf7860d2
+**Details**: aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-summary.md changed after the walking skeleton Unit was reviewed; carrying on.
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-22T09:39:18Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u1-walking-skeleton
+**Kind**: skeleton
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 14084e00-940d-4c41-81a8-9e5301a4e16e
+**Fingerprint**: sha256:a371da252a283fc1b73b111ba9f35345818149b2958e091c569f1a046553e95d
+**Command SHA-256**: a43e9ba21642b970479a10e3f556647a36a9d1b1a02023cdf6d7606d69415ac3
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: WORKFLOW_STARTED:2026-12-17T21:28:44Z#1
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-22T09:39:25Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u1-walking-skeleton
+**Kind**: skeleton
+**Stage**: code-generation
+**Fingerprint**: sha256:a371da252a283fc1b73b111ba9f35345818149b2958e091c569f1a046553e95d
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:d713cff36cd6a32f5724b487b3a92fe6e2d67744d07330ba5d906bebb30efbef",null],"nfr-requirements":["sha256:88d856e6082fddccd37ea28c3c593f50a09fd66597b8130fb94fe124d33e1629",null],"nfr-design":["sha256:eccc2b2c827747836a88f31529c669c10e534289079b5f6d5e5edc2e1148ad4a",null],"infrastructure-design":["sha256:5ad4fc001f9e9cfdbe4dfe7bf4df362f8447c731948dd488bb0d58d9bbc531fc",null],"code-generation":["sha256:23f9309a32eaa931d0665e923b88528a6f8bfeeddf4ad38791c55ae877960b21","sha256:87f97fedfcd37bcff17581cb6913e9c78e25a36194e7fb9daa40cd5b1437c962"]}
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","nfr-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","code-generation":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1"}
+**Question Id**: 5f46ae6f
+**Question Type**: unit-checkpoint
+**Question Chat**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Question Shows**: sha256:118fae38883f9ab960d1a27e6088f6341496d0b114c67803bf313b743cc5e989
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T09:41:36Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: picker
+**Picked**: ["Walk me through the by-hand skeleton check first"]
+**Message Id**: 4c655ca9
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, 5f46ae6f
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-22T09:41:36Z
+**Event**: QUESTION_REPLIED
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Question**: Verified with `"C:/Program Files/nodejs/node.exe" --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-exclude="test/**" "test/**/*.test.js"` (exit 0). Approve this completed u1-walking-skeleton?
+**Reply**: Walk me through the by-hand skeleton check first
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-22T09:41:42Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ab329b043d50f9441
+**Message**: yes, install Tailscale
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T09:42:07Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: typed
+**Message Id**: 1edda310
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, 5f46ae6f
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T09:45:17Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: typed
+**Message Id**: a3e8f970
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, 5f46ae6f
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-22T09:49:43Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a8846d2b7d2955646
+**Message**: We're checking the Secret Santa skeleton from a guest's phone before you approve it, and the app is running with a test database. Next, open https://login.tailscale.com/f/funnel?node=ngvEdvY1yh11CNTRL
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-22T09:58:25Z
+**Event**: HOST_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-22T10:02:39Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: afeeb275daa4a7fa7
+**Message**: We're confirming the Secret Santa skeleton works from a guest's phone before you approve it, and the app is live at https://ramage-surface.tailbf83dd.ts.net. Next, create a test event on this computer
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T10:06:32Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: typed
+**Message Id**: 28503653
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, 5f46ae6f
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-22T10:07:02Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u1-walking-skeleton
+**Kind**: skeleton
+**Stage**: code-generation
+**Fingerprint**: sha256:a371da252a283fc1b73b111ba9f35345818149b2958e091c569f1a046553e95d
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:d713cff36cd6a32f5724b487b3a92fe6e2d67744d07330ba5d906bebb30efbef",null],"nfr-requirements":["sha256:88d856e6082fddccd37ea28c3c593f50a09fd66597b8130fb94fe124d33e1629",null],"nfr-design":["sha256:eccc2b2c827747836a88f31529c669c10e534289079b5f6d5e5edc2e1148ad4a",null],"infrastructure-design":["sha256:5ad4fc001f9e9cfdbe4dfe7bf4df362f8447c731948dd488bb0d58d9bbc531fc",null],"code-generation":["sha256:23f9309a32eaa931d0665e923b88528a6f8bfeeddf4ad38791c55ae877960b21","sha256:87f97fedfcd37bcff17581cb6913e9c78e25a36194e7fb9daa40cd5b1437c962"]}
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","nfr-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","code-generation":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1"}
+**Question Id**: df371e2e
+**Question Type**: unit-checkpoint
+**Question Chat**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Question Shows**: sha256:118fae38883f9ab960d1a27e6088f6341496d0b114c67803bf313b743cc5e989
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-22T10:08:11Z
+**Event**: HUMAN_TURN
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approved, commit and push"]
+**Message Id**: cd0ded64
+**Open Questions**: 676793c8, ec21647e, 4740eb92, d4df29c4, df371e2e
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4e3e955dd227980b"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-22T10:08:11Z
+**Event**: QUESTION_REPLIED
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**Question**: Verified with `"C:/Program Files/nodejs/node.exe" --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-exclude="test/**" "test/**/*.test.js"` (exit 0). Approve this completed u1-walking-skeleton?
+**Reply**: Approved, commit and push
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-22T10:08:18Z
+**Event**: GATE_APPROVED
+**Unit**: u1-walking-skeleton
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: walking-skeleton
+**Fingerprint**: sha256:a371da252a283fc1b73b111ba9f35345818149b2958e091c569f1a046553e95d
+**Run floor**: WORKFLOW_STARTED:2026-12-17T21:28:44Z#1
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","nfr-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1","code-generation":"WORKFLOW_STARTED:2026-12-17T21:28:44Z#1"}
+**Verification Command SHA-256**: a43e9ba21642b970479a10e3f556647a36a9d1b1a02023cdf6d7606d69415ac3
+**Verification Id**: 14084e00-940d-4c41-81a8-9e5301a4e16e
+**Approved Evidence**: {"functional-design":["sha256:d713cff36cd6a32f5724b487b3a92fe6e2d67744d07330ba5d906bebb30efbef",null],"nfr-requirements":["sha256:88d856e6082fddccd37ea28c3c593f50a09fd66597b8130fb94fe124d33e1629",null],"nfr-design":["sha256:eccc2b2c827747836a88f31529c669c10e534289079b5f6d5e5edc2e1148ad4a",null],"infrastructure-design":["sha256:5ad4fc001f9e9cfdbe4dfe7bf4df362f8447c731948dd488bb0d58d9bbc531fc",null],"code-generation":["sha256:23f9309a32eaa931d0665e923b88528a6f8bfeeddf4ad38791c55ae877960b21","sha256:87f97fedfcd37bcff17581cb6913e9c78e25a36194e7fb9daa40cd5b1437c962"]}
+**Session**: ac9b4b83-a96d-44c1-a0c7-befaedee854e
+**User Input**: Approve
+**Person Reply**: Approved, commit and push
+**Message Id**: cd0ded64
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-plan.md","id":"R-01","fingerprint":"sha256:f2a1ec4deb265c173d6f0ef255105fff93f98ad126860b13266a019b83079860","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:d0898743a357c7cf7b916e06c63f96db1cc1d62716a66946bcd19094769ed255"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-plan.md","id":"R-02","fingerprint":"sha256:97bc63d0076bcd1bb16b6944f79e6770e27f61fd1b5a9256267eb945ecb88c51","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:d0898743a357c7cf7b916e06c63f96db1cc1d62716a66946bcd19094769ed255"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-plan.md","id":"R-03","fingerprint":"sha256:a2db4976c8c9c71b055632425bd6f3b4dff0034d43f30fd0e1f7100e6b86affe","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:d0898743a357c7cf7b916e06c63f96db1cc1d62716a66946bcd19094769ed255"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/code-generation/code-generation-plan.md","id":"R-04","fingerprint":"sha256:25f17bda6659fa10f7783f87a2a74e170a0d6a2749e3257c674d7d156c2e55d2","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:d0898743a357c7cf7b916e06c63f96db1cc1d62716a66946bcd19094769ed255"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md","id":"R-01","fingerprint":"sha256:3ba22eb7f7afa82b34d7b3e34a41a0e50426063f94803653f48402b1e0375e81","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:01f01265874f034e49ba9ec213bd1c73044c87ead5722e67de113af2be68a784"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md","id":"R-02","fingerprint":"sha256:a0d298afecd2abe38024a565674c9a7ebfbdf3d28d602d961c3dc2e7bdbb339f","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:01f01265874f034e49ba9ec213bd1c73044c87ead5722e67de113af2be68a784"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md","id":"R-03","fingerprint":"sha256:1a8a55ba62784922961eb5a654aa5f6e2b763da332cbe8f5d1efe5d737cdee63","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:01f01265874f034e49ba9ec213bd1c73044c87ead5722e67de113af2be68a784"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md","id":"R-04","fingerprint":"sha256:01684130f4e6c4e327d1b0c01477ed715e8cbe681fae525bc110c068c847f0ff","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:01f01265874f034e49ba9ec213bd1c73044c87ead5722e67de113af2be68a784"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md","id":"R-05","fingerprint":"sha256:dbe61366ef12936a351df297f6806db33d81120e809d0f5927d9c570350dc2a2","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:01f01265874f034e49ba9ec213bd1c73044c87ead5722e67de113af2be68a784"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/functional-design/functional-spec.md","id":"R-06","fingerprint":"sha256:243b531bfbb3232fe2da4e4ae24fa8e62e33632e0115740c7284c21ae6883d19","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:01f01265874f034e49ba9ec213bd1c73044c87ead5722e67de113af2be68a784"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md","id":"R-01","fingerprint":"sha256:f60dc7b3f96a0dad2f15aac55d61c31c55274ab248b9d456536a7e91bf62e972","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:9b5d217e031e943a7694129175192e31a0dc2afa5ba5a1f5efa037fa72a4f765"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md","id":"R-02","fingerprint":"sha256:2e653ac02ba7f29299ea87fd2920707096fdcaece31b00622bf1e1fcc6ba8b1f","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:9b5d217e031e943a7694129175192e31a0dc2afa5ba5a1f5efa037fa72a4f765"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md","id":"R-03","fingerprint":"sha256:94b4641e03f94931c371431c8cf98abb45f19e2de335cb2987bb9132074da8f4","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:9b5d217e031e943a7694129175192e31a0dc2afa5ba5a1f5efa037fa72a4f765"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md","id":"R-04","fingerprint":"sha256:4a96222ddbb0ce8d0904226c5e8a72e1c38c77361cef472df2bd5ec6cc58581b","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:9b5d217e031e943a7694129175192e31a0dc2afa5ba5a1f5efa037fa72a4f765"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/infrastructure-design/cicd-pipeline.md","id":"R-05","fingerprint":"sha256:2d220caa38c07b1dcc57cf34f343e8d0236086c29678bc1b920f390d9d4af01d","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:9b5d217e031e943a7694129175192e31a0dc2afa5ba5a1f5efa037fa72a4f765"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-design/security-design.md","id":"R-07","fingerprint":"sha256:7e1f28296b824b627702ddcaed654076a485d6860b94ff32627ec0b5589be487","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u1-walking-skeleton/6e285aa1f64f189c/2.json","digest":"sha256:26d9d75844b2e1af9258365109aff3e6844327b259c9a1ef1b3eafc8117c47c0"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md","id":"R-01","fingerprint":"sha256:0efc4df032286862ddea16575d5f08d8245a82e208f8f53887f639bf18f224af","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:346e0f47a38e363b95c54391cd20839e955b2fbaa2bdbeb3b17434d15efdcc98"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md","id":"R-02","fingerprint":"sha256:8b08dc12b422242e153b20520e59f73034b661b59668c11da9036e6507b68b9e","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:346e0f47a38e363b95c54391cd20839e955b2fbaa2bdbeb3b17434d15efdcc98"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md","id":"R-03","fingerprint":"sha256:066d53c27c74a01a4fe02b17ad0e2e733d5336e8ce08234841cb8b8702b202ad","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:346e0f47a38e363b95c54391cd20839e955b2fbaa2bdbeb3b17434d15efdcc98"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md","id":"R-04","fingerprint":"sha256:f71f518f94a9452040c62b60cf6432cc70ceec26084fe3d0123c210ad642ac8c","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:346e0f47a38e363b95c54391cd20839e955b2fbaa2bdbeb3b17434d15efdcc98"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md","id":"R-05","fingerprint":"sha256:7bdad2c926357b0aa44a6445ca0db36c8e347437ac0d940da39035049faeed41","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:346e0f47a38e363b95c54391cd20839e955b2fbaa2bdbeb3b17434d15efdcc98"}},{"artifact":"aidlc/spaces/default/intents/261217-secret-santa-app/construction/u1-walking-skeleton/nfr-requirements/security-requirements.md","id":"R-06","fingerprint":"sha256:6d5341c23541d6f16d7a6dbd30e91ca3119f8cc00eceefe39f0c2814ffe9abb7","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-walking-skeleton/6e285aa1f64f189c/1.json","digest":"sha256:346e0f47a38e363b95c54391cd20839e955b2fbaa2bdbeb3b17434d15efdcc98"}}]}
+**Git Name**: Corgi-Coder
+
+---
