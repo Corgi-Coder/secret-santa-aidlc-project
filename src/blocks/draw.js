@@ -2,9 +2,8 @@
 // draw, BR4.x). Owns the match table. The matching function is passed in;
 // the server passes logic/matches.js computeMatches.
 import { DRAW_STARTED_MESSAGE } from './event.js';
+import { MIN_PARTICIPANTS, TOO_FEW_MESSAGE } from '../logic/draw-rules.js'; // U4 BR1.1: at least 3
 
-export const MIN_PARTICIPANTS = 2; // BR4.3 (U4 raises this to 3)
-export const TOO_FEW_MESSAGE = 'At least 2 people must join first.';
 export const NO_ANSWER = '(No answer)'; // BR4.4
 
 export function createDrawBlock({ store, random, now, event, guests, computeMatches }) {
@@ -20,7 +19,7 @@ export function createDrawBlock({ store, random, now, event, guests, computeMatc
         return { kind: 'not-allowed', reason: 'already-drawn', message: DRAW_STARTED_MESSAGE };
       }
       const ids = guests.listGuests().map((guest) => guest.guestId);
-      if (ids.length < MIN_PARTICIPANTS) {
+      if (ids.length < MIN_PARTICIPANTS) { // U4 BR1.1: nothing is written
         return { kind: 'not-allowed', reason: 'too-few', message: TOO_FEW_MESSAGE };
       }
       const pairs = computeMatches(ids, () => random.float());
@@ -34,6 +33,12 @@ export function createDrawBlock({ store, random, now, event, guests, computeMatc
         );
       }
       return event.lock(); // BR1.4
+    },
+
+    // U2 BR5.1: first step of deleting the event.
+    clearAll() {
+      store.run('DELETE FROM "match"');
+      return { kind: 'ok' };
     },
 
     // BR4.4, NFR1.1: looks up one row by the giver's own id; nothing here

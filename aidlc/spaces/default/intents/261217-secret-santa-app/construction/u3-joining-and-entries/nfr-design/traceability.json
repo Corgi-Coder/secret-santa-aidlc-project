@@ -1,0 +1,182 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-joining-and-entries",
+  "upstream_ids": [
+    "NFR6.1",
+    "NFR6.2",
+    "NFR4.1",
+    "NFR5.1",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR8.1",
+    "NFR9.1",
+    "NFR11.1",
+    "NFR6.3",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR13.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "performance-design.md Queries: a few prepared queries per page or save, no per-row query"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "performance-design.md Queries: COUNT for S3; one query each for guest, answers, questions on S5"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "performance-design.md Accessibility: polite live region per field, wireDialog focus handling, focused error summary"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "performance-design.md Accessibility: single-column layout, overflow-wrap anywhere at 320 px"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "security-design.md Pattern 4: S3 calls countGuests only"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "security-design.md Pattern 4: S5 reads by the resolved guestId only; save answers carry only the stored value"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "security-design.md Patterns 4 and 5: removed rows leave every page; the marker keeps no personal data"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "security-design.md Pattern 1 step 1: guestRoute resolves the secret first; removed and unknown handled before any handler"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "security-design.md Pattern 1: send adds no-referrer and no-store for every /p/ address (as built)"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "security-design.md Pattern 1 step 2: isCrossSiteFetch for every non-GET /p/ request"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "security-design.md Pattern 1 step 3: isJsonType on the field save"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "security-design.md Pattern 1 step 3: existing 64 KB readBody/readForm limit; CSP and nosniff on every response"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "security-design.md Pattern 3: html tagged template escaping; textContent and .value in the page script"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "security-design.md Pattern 2: field matched against fixed names and current question ids; parameters only"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "security-design.md Pattern 5: secure_delete on; marker keeps secret, kind and guest id only; compact then byte search in the test"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "logical-components.md: validateField in logic/validate.js shared by join, field save and Save changes"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "OK",
+      "target": "security-design.md Pattern 6 and observability-design.md: refusals not logged; faults logged with *** for the secret"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "scalability-design.md Load target: 20 simultaneous saves under the write lock, each under 10 ms"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "scalability-design.md Ordering: BEGIN IMMEDIATE plus synchronous node:sqlite; count checked inside the transaction"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "reliability-design.md table: email-taken checked inside the same transaction as the insert or update"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "scalability-design.md Ordering: the draw takes the same write lock; changes check drawn inside the transaction"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "security-design.md Pattern 1 step 4: the secret is resolved again inside the transaction"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "reliability-design.md One transaction per request: synchronous FULL commit before the answer"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "reliability-design.md table: removeGuest and setTakingPart in one transaction; rollback on fault"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "reliability-design.md table: Save changes saves its passing fields in one transaction"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "reliability-design.md Answers that did not exist yet: INSERT ... ON CONFLICT DO UPDATE on the unique pair"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "reliability-design.md Fault injection for tests; the done-check with the 80% coverage floor (as built)"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "logical-components.md Pure logic: logic/entry.js and logic/validate.js tested directly"
+    },
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "logical-components.md: no new building block, package or tool"
+    }
+  ]
+}

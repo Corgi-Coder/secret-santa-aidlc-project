@@ -46,17 +46,18 @@ async function joinAll() {
 
 const decode = (page) => page.replaceAll('&#39;', "'");
 
-test('before the draw the personal link shows the read-only entry (BR5.5)', async () => {
+// U3 FR4.1 replaces U1's interim read-only entry with the editable S5.
+test('before the draw the personal link shows the editable S5 (BR5.5; U3 FR4.1, BR2.1)', async () => {
   const paths = await joinAll();
   const response = await fetch(`${app.mainUrl}${paths['Ben Bravo']}`);
   assert.equal(response.status, 200);
   const page = decode(await response.text());
   assert.match(page, /<h1[^>]*>Your entry — Office Party 2026<\/h1>/);
-  assert.ok(page.includes("The draw hasn't started yet."));
-  for (const text of ['Ben Bravo', 'ben@example.com', 'What are your hobbies?', 'hobby-of-ben', 'Any allergies?', '(No answer)']) {
+  assert.ok(page.includes("Changes save as you go. The draw hasn't started yet."));
+  for (const text of ['Ben Bravo', 'ben@example.com', 'What are your hobbies?', 'hobby-of-ben', 'Any allergies? (optional)']) {
     assert.ok(page.includes(text), `missing ${text}`);
   }
-  assert.ok(!page.includes('<input'), 'read-only');
+  assert.ok(page.includes('data-testid="entry-form"'), 'editable');
   assert.ok(!page.includes('You are buying for'));
 });
 

@@ -4,7 +4,7 @@
 // environment variables (src/settings.js).
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { loadSettings, SettingsError } from './settings.js';
@@ -12,12 +12,14 @@ import { openStore } from './store.js';
 import { createLog } from './log.js';
 import { createSecureRandom } from './random.js';
 import { computeMatches } from './logic/matches.js';
-import { createAccessBlock } from './blocks/access.js';
+import { createAccessBlock, makeToken } from './blocks/access.js';
 import { createEventBlock } from './blocks/event.js';
 import { createGuestsBlock } from './blocks/guests.js';
 import { createDrawBlock } from './blocks/draw.js';
 import { createRoutes, matchRoute, notFound } from './pages/routes.js';
 import { renderFault, TOO_LARGE_PAGE } from './pages/fault.js';
+import { NOT_FOUND_JSON, INVALID_JSON } from './pages/organizer-saves.js';
+import { renderRemoved } from './pages/removed.js';
 
 const BODY_LIMIT_BYTES = 64 * 1024; // NFR9.2
 const HEADERS_TIMEOUT_MS = 5000; // security-design.md: slow connections
@@ -48,10 +50,13 @@ function rawPath(url) {
   return String(url ?? '/').split('?')[0];
 }
 
-const carriesSecret = (path) => path.startsWith('/o/') || path.startsWith('/p/');
+// BR2.5, NFR2.3; U2 NFR2.2: the leftover-backups page is treated the same.
+const carriesSecret = (path) => path.startsWith('/o/') || path.startsWith('/p/') || path.startsWith('/deleted/');
 
-// Reads a form body up to the limit; more stops the read (NFR9.2).
-function readForm(req) {
+const LEFTOVER_LIFETIME_MS = 24 * 60 * 60 * 1000; // U2 security-design.md
+
+// Reads a body up to the limit as text; more stops the read (NFR9.2).
+function readBody(req) {
   return new Promise((resolvePromise, reject) => {
     const declared = Number(req.headers['content-length']);
     if (declared > BODY_LIMIT_BYTES) {
@@ -70,11 +75,57 @@ function readForm(req) {
       }
       chunks.push(chunk);
     };
-    const onEnd = () => resolvePromise(new URLSearchParams(Buffer.concat(chunks).toString('utf8')));
+    const onEnd = () => resolvePromise(Buffer.concat(chunks).toString('utf8'));
     req.on('data', onData);
     req.on('end', onEnd);
     req.on('error', reject);
   });
+}
+
+async function readForm(req) {
+  const text = await readBody(req);
+  return text === TOO_LARGE ? TOO_LARGE : new URLSearchParams(text);
+}
+
+// U2 NFR2.4: application/json, parameters such as charset allowed.
+const isJsonType = (value) => String(value ?? '').split(';')[0].trim().toLowerCase() === 'application/json';
+
+// A plain object, or null for anything else (security-design.md).
+function parseJsonObject(text) {
+  try {
+    const value = JSON.parse(text);
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+// U2 security-design.md: one in-memory slot for the leftover backup names,
+// replaced by the next delete and cleared on restart, when an event is
+// created, or 24 hours after the delete. Tokens compare in constant time.
+function createLeftoverSlot({ random, now }) {
+  let slot = null;
+  return {
+    hold(fileNames) {
+      slot = { token: makeToken(random), fileNames: [...fileNames], createdAt: Date.parse(now()) };
+      return slot.token;
+    },
+    namesFor(token) {
+      if (!slot) {
+        return null;
+      }
+      if (Date.parse(now()) - slot.createdAt > LEFTOVER_LIFETIME_MS) {
+        slot = null;
+        return null;
+      }
+      const given = Buffer.from(String(token));
+      const held = Buffer.from(slot.token);
+      return given.length === held.length && timingSafeEqual(given, held) ? slot.fileNames : null;
+    },
+    clear() {
+      slot = null;
+    }
+  };
 }
 
 export function createApp({ settings, store, random = createSecureRandom(), log, now = () => new Date().toISOString() }) {
@@ -82,7 +133,8 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
   const event = createEventBlock({ store, random, now });
   const guests = createGuestsBlock({ store, random, now, event, access });
   const draw = createDrawBlock({ store, random, now, event, guests, computeMatches });
-  const routes = createRoutes({ settings, store, event, guests, draw, access });
+  const leftovers = createLeftoverSlot({ random, now });
+  const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers });
   const staticCache = new Map(); // served from memory after the first read
 
   const mainServer = http.createServer();
@@ -112,10 +164,94 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
     return !allowed.includes(origin.toLowerCase());
   };
 
+  // U2 NFR2.3: under /o/ the secret is the protection; a change is also
+  // refused when the browser marks it as coming from another site. Origin is
+  // not read: no-referrer pages send Origin: null.
+  const isCrossSiteFetch = (headers) => {
+    const site = headers['sec-fetch-site'];
+    return site !== undefined && site !== 'same-origin' && site !== 'none';
+  };
+
+  // U2 NFR2.4, NFR2.5 (U3 NFR2.4, NFR2.5): reads the route's body under the
+  // 64 KB limit and hands it to the handler with `context`; a JSON route
+  // needs application/json and a JSON object.
+  async function handleWithBody(req, route, context) {
+    if (route.body === 'json') {
+      if (!isJsonType(req.headers['content-type'])) {
+        return INVALID_JSON;
+      }
+      const text = await readBody(req);
+      if (text === TOO_LARGE) {
+        return { ...INVALID_JSON, closeConnection: true };
+      }
+      const json = parseJsonObject(text);
+      return json ? route.handle({ ...context, json }) : INVALID_JSON;
+    }
+    if (route.body === 'form') {
+      const form = await readForm(req);
+      if (form === TOO_LARGE) {
+        return { status: 400, html: TOO_LARGE_PAGE, closeConnection: true };
+      }
+      return route.handle({ ...context, form });
+    }
+    return route.handle(context);
+  }
+
+  // U2 security-design.md, organizerRoute: secret guard first (before any
+  // body is read), then the cross-site check for changes, then the body. A
+  // refusal is the identical not-found answer, JSON for JSON routes.
+  async function organizerRoute(req, route, params) {
+    const refuse = () => (route.json ? NOT_FOUND_JSON : notFound());
+    if (access.resolve(params.secret)?.kind !== 'organizer') {
+      return refuse(); // NFR2.1
+    }
+    if (req.method !== 'GET' && isCrossSiteFetch(req.headers)) {
+      return refuse();
+    }
+    return handleWithBody(req, route, { params });
+  }
+
+  // U3 BR3.3: what a removed marker answers, by method, without reading the
+  // body: S7b for a page, a redirect to it for a form, not-found for JSON.
+  function removedAnswer(req, route, params) {
+    if (route.json) {
+      return NOT_FOUND_JSON;
+    }
+    if (req.method !== 'GET') {
+      return { status: 303, location: `/p/${params.secret}` };
+    }
+    const current = event.getEvent();
+    return current ? { status: 200, html: renderRemoved({ event: current }) } : notFound();
+  }
+
+  // U3 security-design.md Pattern 1, guestRoute: the twin of organizerRoute
+  // for every /p/ route. The personal secret is resolved first (NFR2.1); a
+  // removed marker never reaches a handler; then the Sec-Fetch-Site check
+  // for changes (NFR2.3, Origin not read: no-referrer pages send null), then
+  // the body. The handler gets the resolved guestId.
+  async function guestRoute(req, route, params) {
+    const refuse = () => (route.json ? NOT_FOUND_JSON : notFound());
+    const resolved = access.resolve(params.secret);
+    if (resolved?.kind !== 'guest' && resolved?.kind !== 'removed') {
+      return refuse(); // unknown, empty or organizer: the identical answer
+    }
+    if (req.method !== 'GET' && isCrossSiteFetch(req.headers)) {
+      return refuse(); // checked before the removed answer too (code review R1)
+    }
+    if (resolved.kind === 'removed') {
+      return removedAnswer(req, route, params);
+    }
+    return handleWithBody(req, route, { params, guestId: resolved.guestId });
+  }
+
   function send(res, path, response) {
     const headers = { ...SECURITY_HEADERS };
     if (response.html !== undefined) {
       headers['Content-Type'] = 'text/html; charset=utf-8';
+      headers['Cache-Control'] = 'no-store';
+    }
+    if (response.json !== undefined) {
+      headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Cache-Control'] = 'no-store';
     }
     if (response.location !== undefined) {
@@ -135,7 +271,7 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
       headers.Connection = 'close';
     }
     res.writeHead(response.status, headers);
-    res.end(response.html ?? response.file ?? '');
+    res.end(response.json !== undefined ? JSON.stringify(response.json) : (response.html ?? response.file ?? ''));
   }
 
   function staticFile(path) {
@@ -156,6 +292,12 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
     const found = matchRoute(routes, req.method, path);
     if (!found) {
       return notFound(); // WF7
+    }
+    if (found.route.organizer) {
+      return organizerRoute(req, found.route, found.params);
+    }
+    if (found.route.guest) {
+      return guestRoute(req, found.route, found.params); // U3: never the Origin-reading path
     }
     if (found.route.crossSiteCheck && isCrossSite(req.headers)) {
       return notFound();
@@ -228,6 +370,13 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
     mainServer,
     hostServer,
     async listen() {
+      // U2 reliability-design.md "Retry at every start": compaction runs
+      // before listening, whether or not an event exists. A failure is
+      // logged and does not stop the start; the next start tries again.
+      const compacted = store.compact();
+      if (!compacted.ok) {
+        log.notice('start-compact-failed', { step: compacted.step, error: compacted.error?.code ?? compacted.error?.constructor?.name });
+      }
       const mainUrl = await listen(mainServer, settings.port, 'SANTA_PORT');
       const hostUrl = await listen(hostServer, settings.hostPort, 'SANTA_HOST_PORT');
       return { mainUrl, hostUrl };

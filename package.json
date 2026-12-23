@@ -10,6 +10,9 @@
   "scripts": {
     "start": "node src/server.js",
     "test:u1": "node --test \"test/u1/**/*.test.js\"",
+    "test:u2": "node --test \"test/u2/**/*.test.js\"",
+    "test:u3": "node --test \"test/u3/**/*.test.js\"",
+    "test:u4": "node --test \"test/u4/**/*.test.js\"",
     "test": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-exclude=\"test/**\" \"test/**/*.test.js\"",
     "backup": "node src/backup.js"
   }

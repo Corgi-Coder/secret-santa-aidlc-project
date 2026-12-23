@@ -67,6 +67,13 @@ export function createAccessBlock({ store, random, now }) {
         guestId
       );
       return { kind: 'ok' };
+    },
+
+    // U2 BR5.1, AC6.3.3: organizer, guest and removed-marker secrets all go,
+    // so every old link resolves to none (S7a).
+    clearAll() {
+      store.run('DELETE FROM link_secret');
+      return { kind: 'ok' };
     }
   };
 }

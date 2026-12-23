@@ -156,6 +156,8 @@ test('cross-site posts without a secret are refused; same-site, unmarked and /o/
     body: 'name=Cy&email=cy%40example.com'
   });
   assert.equal(crossJoin.status, 404);
+  // U4 BR1.1: the draw below needs a third guest.
+  await joinVia(app, eventId, { name: 'Dee', email: 'dee@example.com' });
 
   // A no-referrer page's own form posts with Origin: null; the secret in the
   // address is the protection there. (U1 has no /p/ post; /o/ draw is used.)

@@ -77,7 +77,9 @@ test('the start-up line names the address and data file and no secret (NFR11.2)'
   assert.equal(line, `Secret Santa is running at ${baseUrl} (listening on 127.0.0.1:${new URL(baseUrl).port}, data ${join(dir, 'santa.db')})`);
 });
 
-test('organizer creates, two guests join, the draw runs and each guest sees the other (skeleton)', async () => {
+// U4 BR1.1 raised the draw's minimum from 2 to 3, so three guests join and
+// each sees one of the others.
+test('organizer creates, three guests join, the draw runs and each guest sees another (skeleton)', async () => {
   // Organizer: S1 then S2.
   assert.equal((await fetch(`${baseUrl}/`)).status, 200);
   const created = await postForm(`${baseUrl}/events`, { name: 'Family Christmas 2026', giftExpectations: 'Spend about $25.', takingPart: 'no' });
@@ -88,9 +90,10 @@ test('organizer creates, two guests join, the draw runs and each guest sees the 
   assert.ok(organizerLink.startsWith(`${baseUrl}/o/`));
   assert.ok(eventLink.startsWith(`${baseUrl}/e/`));
 
-  // Two guests join through the event link and keep their personal links.
+  // Three guests join through the event link and keep their personal links.
   const personalLinks = {};
-  for (const [name, email] of [['Ana Alpha', 'ana@example.com'], ['Ben Bravo', 'ben@example.com']]) {
+  const people = [['Ana Alpha', 'ana@example.com'], ['Ben Bravo', 'ben@example.com'], ['Cy Charlie', 'cy@example.com']];
+  for (const [name, email] of people) {
     const eventPage = await (await fetch(eventLink)).text();
     assert.ok(eventPage.includes('Join the Secret Santa'));
     const joined = await postForm(`${eventLink}/join`, { name, email });
@@ -105,12 +108,17 @@ test('organizer creates, two guests join, the draw runs and each guest sees the 
   assert.equal(drawn.status, 303);
   assert.ok((await (await fetch(organizerLink)).text()).includes('The draw has started.'));
 
-  // Each guest's personal link shows S6 with the other as recipient.
-  const anaPage = await (await fetch(personalLinks['Ana Alpha'])).text();
-  const benPage = await (await fetch(personalLinks['Ben Bravo'])).text();
-  assert.match(anaPage, /You are buying for: Ben Bravo/);
-  assert.match(benPage, /You are buying for: Ana Alpha/);
-  assert.ok(anaPage.includes('Keep it secret!'));
+  // Each guest's personal link shows S6 with someone else as recipient, and
+  // every guest is someone's recipient.
+  const recipients = [];
+  for (const [name] of people) {
+    const page = await (await fetch(personalLinks[name])).text();
+    const recipient = page.match(/You are buying for: ([A-Za-z ]+)</)?.[1];
+    assert.ok(people.some(([other]) => other === recipient && other !== name), `${name} buys for ${recipient}`);
+    assert.ok(page.includes('Keep it secret!'));
+    recipients.push(recipient);
+  }
+  assert.deepEqual([...recipients].sort(), people.map(([name]) => name).sort());
 
   // The host-only page is not reachable on the main port.
   assert.equal((await fetch(`${baseUrl}/organizer`)).status, 404);

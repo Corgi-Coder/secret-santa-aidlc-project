@@ -54,6 +54,34 @@ CREATE TABLE IF NOT EXISTS link_secret (
 );
 `;
 
+const failure = (step, code, message) => ({ ok: false, step, error: Object.assign(new Error(message), { code }) });
+
+// NFR8.1 (U2 reliability-design.md): VACUUM rewrites the file so deleted
+// rows leave its free pages, then a truncating checkpoint empties the -wal
+// file. VACUUM throws on failure; the checkpoint does not throw when blocked,
+// so a busy result or fewer frames copied than logged is a failure too.
+// Returns { ok: true } or { ok: false, step: 'vacuum' | 'checkpoint', error }.
+export function runCompaction({ vacuum, checkpoint }) {
+  try {
+    vacuum();
+  } catch (error) {
+    return { ok: false, step: 'vacuum', error };
+  }
+  let row;
+  try {
+    row = checkpoint();
+  } catch (error) {
+    return { ok: false, step: 'checkpoint', error };
+  }
+  if (row.busy !== 0) {
+    return failure('checkpoint', 'SQLITE_BUSY', 'the checkpoint was blocked');
+  }
+  if (row.log !== row.checkpointed) {
+    return failure('checkpoint', 'CHECKPOINT_INCOMPLETE', 'the checkpoint did not copy every frame');
+  }
+  return { ok: true };
+}
+
 export function openStore(path) {
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
@@ -62,6 +90,8 @@ export function openStore(path) {
   db.exec('PRAGMA synchronous = FULL');
   db.exec('PRAGMA foreign_keys = ON');
   db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
+  // NFR8.1 defence in depth: deleted content is overwritten with zeros.
+  db.exec('PRAGMA secure_delete = ON');
   db.exec(SCHEMA);
 
   // Prepared statements are made once and reused (performance-design.md).
@@ -112,6 +142,14 @@ export function openStore(path) {
       } finally {
         inTx = false;
       }
+    },
+    // Runs outside any transaction: after the delete event transaction and
+    // at every start (BR5.1, NFR8.1).
+    compact() {
+      return runCompaction({
+        vacuum: () => db.exec('VACUUM'),
+        checkpoint: () => db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get()
+      });
     },
     close() {
       db.close();

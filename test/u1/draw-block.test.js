@@ -46,19 +46,22 @@ test('runDraw stores one match per giver and locks the event in one step (BR4.3)
   assert.equal(blocks.event.isDrawn(), true);
 });
 
+// U4 BR1.1 raised the minimum from 2 to 3: the draws below have a third guest.
 test('a second draw is refused as already-drawn and changes nothing', () => {
   join('Ana', { [questionIds[0]]: 'Chess' });
   join('Ben', { [questionIds[0]]: 'Cooking' });
+  join('Cy', { [questionIds[0]]: 'Running' });
   blocks.store.inTransaction(() => blocks.draw.runDraw());
   const outcome = blocks.store.inTransaction(() => blocks.draw.runDraw());
   assert.equal(outcome.kind, 'not-allowed');
   assert.equal(outcome.reason, 'already-drawn');
   assert.equal(calls.length, 1);
-  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM "match"').n, 2);
+  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM "match"').n, 3);
 });
 
-test('fewer than 2 guests is refused as too-few and the event stays open', () => {
+test('fewer than 3 guests is refused as too-few and the event stays open', () => {
   join('Ana', { [questionIds[0]]: 'Chess' });
+  join('Ben', { [questionIds[0]]: 'Cooking' });
   const outcome = blocks.store.inTransaction(() => blocks.draw.runDraw());
   assert.equal(outcome.kind, 'not-allowed');
   assert.equal(outcome.reason, 'too-few');
@@ -69,6 +72,7 @@ test('fewer than 2 guests is refused as too-few and the event stays open', () =>
 test('a fault while storing matches rolls back the lock too', () => {
   join('Ana', { [questionIds[0]]: 'Chess' });
   join('Ben', { [questionIds[0]]: 'Cooking' });
+  join('Cy', { [questionIds[0]]: 'Running' });
   calls = null; // the spy now throws when called
   assert.throws(() => blocks.store.inTransaction(() => blocks.draw.runDraw()));
   assert.equal(blocks.event.isDrawn(), false);
@@ -78,6 +82,7 @@ test('a fault while storing matches rolls back the lock too', () => {
 test('matchFor gives only the giver\'s recipient, the expectations and answers in order (BR4.4)', () => {
   const ana = join('Ana', { [questionIds[0]]: 'Chess', [questionIds[1]]: 'Nuts' });
   const ben = join('Ben', { [questionIds[0]]: 'Cooking' });
+  const cy = join('Cy', { [questionIds[0]]: 'Running' });
   blocks.store.inTransaction(() => blocks.draw.runDraw());
   assert.deepEqual(blocks.draw.matchFor(ana), {
     recipientName: 'Ben',
@@ -87,7 +92,8 @@ test('matchFor gives only the giver\'s recipient, the expectations and answers i
       { question: 'Allergies?', text: '(No answer)' }
     ]
   });
-  assert.equal(blocks.draw.matchFor(ben).recipientName, 'Ana');
+  assert.equal(blocks.draw.matchFor(ben).recipientName, 'Cy'); // rotate: Ana → Ben → Cy → Ana
+  assert.equal(blocks.draw.matchFor(cy).recipientName, 'Ana');
 });
 
 test('matchFor is null before the draw and for an unknown giver', () => {

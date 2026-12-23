@@ -40,7 +40,10 @@ export function html(strings, ...values) {
 }
 
 // The shared frame: skip link first, red header band, one main column.
-export function layout({ title, eventName, body }) {
+// U4 NFR5.1: `mainClass` adds a fixed class to <main> (S2 passes
+// page-main--draw-bar for the draw bar's bottom padding).
+export function layout({ title, eventName, body, mainClass }) {
+  const mainClasses = ['page-main', mainClass].filter(Boolean).join(' ');
   return html`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -56,13 +59,16 @@ export function layout({ title, eventName, body }) {
 <span class="site-title"><span class="star-icon" aria-hidden="true">★</span> Secret Santa</span>
 ${eventName ? html`<span class="header-event-name">${eventName}</span>` : ''}
 </header>
-<main id="main" class="page-main" tabindex="-1">
+<main id="main" class="${mainClasses}" tabindex="-1">
 ${body}
 </main>
 </body>
 </html>
 `.toString();
 }
+
+// "1 person", "4 people" (U2 BR3.1, BR5.1).
+export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 export const fieldId = (field) => `field-${field}`;
 const errorId = (field) => `error-${field}`;

@@ -126,6 +126,7 @@ test('10 joins sent at once with different emails give 10 guests (NFR10.1)', asy
 test('after the draw, joining answers 409 with the closed text whatever the input (BR1.5)', async () => {
   await postForm(`${app.mainUrl}/e/${eventId}/join`, fieldsFor('Ana Alpha', 'ana@example.com'));
   await postForm(`${app.mainUrl}/e/${eventId}/join`, fieldsFor('Ben Bravo', 'ben@example.com'));
+  await postForm(`${app.mainUrl}/e/${eventId}/join`, fieldsFor('Dee Delta', 'dee@example.com')); // U4 BR1.1: at least 3
   assert.equal((await postForm(`${app.mainUrl}${organizerPath}/draw`, {})).status, 303);
   const closed = 'The draw has started, so joining is closed. Already joined? Open your personal link to see your match.';
   for (const fields of [fieldsFor('Cy Charlie', 'cy@example.com'), { name: '', email: '' }]) {
@@ -140,5 +141,5 @@ test('after the draw, joining answers 409 with the closed text whatever the inpu
   const text = (await eventPage.text()).replaceAll('&#39;', "'");
   assert.ok(text.includes(closed));
   assert.ok(!text.includes('data-testid="join-form"'));
-  assert.equal(app.store.get('SELECT COUNT(*) AS n FROM guest').n, 2);
+  assert.equal(app.store.get('SELECT COUNT(*) AS n FROM guest').n, 3);
 });

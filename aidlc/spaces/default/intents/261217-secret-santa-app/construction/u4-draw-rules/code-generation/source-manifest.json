@@ -1,0 +1,133 @@
+{
+  "stage": "code-generation",
+  "unit": "u4-draw-rules",
+  "version": 1,
+  "writes": [
+    {
+      "path": "package.json"
+    },
+    {
+      "path": "public/site.css"
+    },
+    {
+      "path": "public/site.js"
+    },
+    {
+      "path": "src/blocks/draw.js"
+    },
+    {
+      "path": "src/blocks/guests.js"
+    },
+    {
+      "path": "src/logic/draw-rules.js"
+    },
+    {
+      "path": "src/logic/questions.js"
+    },
+    {
+      "path": "src/pages/draw-confirm.js"
+    },
+    {
+      "path": "src/pages/organizer.js"
+    },
+    {
+      "path": "src/pages/render.js"
+    },
+    {
+      "path": "src/pages/routes.js"
+    },
+    {
+      "path": "test/u1/draw-block.test.js"
+    },
+    {
+      "path": "test/u1/draw.test.js"
+    },
+    {
+      "path": "test/u1/join.test.js"
+    },
+    {
+      "path": "test/u1/security.test.js"
+    },
+    {
+      "path": "test/u1/skeleton.e2e.test.js"
+    },
+    {
+      "path": "test/u2/delete-event.test.js"
+    },
+    {
+      "path": "test/u2/draw-access-clear.test.js"
+    },
+    {
+      "path": "test/u2/expectations.test.js"
+    },
+    {
+      "path": "test/u2/organizer.e2e.test.js"
+    },
+    {
+      "path": "test/u2/questions-api.test.js"
+    },
+    {
+      "path": "test/u2/take-part.test.js"
+    },
+    {
+      "path": "test/u3/entry-edit.test.js"
+    },
+    {
+      "path": "test/u3/event-page.test.js"
+    },
+    {
+      "path": "test/u3/join-rules.test.js"
+    },
+    {
+      "path": "test/u3/save-changes.test.js"
+    },
+    {
+      "path": "test/u3/simultaneous.test.js"
+    },
+    {
+      "path": "test/u3/withdraw.test.js"
+    },
+    {
+      "path": "test/u4/helpers.js"
+    },
+    {
+      "path": "test/u4/runner.test.js"
+    },
+    {
+      "path": "test/u4/draw-block.test.js"
+    },
+    {
+      "path": "test/u4/guests-count.test.js"
+    },
+    {
+      "path": "test/u4/draw-rules.test.js"
+    },
+    {
+      "path": "test/u4/draw-bar.test.js"
+    },
+    {
+      "path": "test/u4/draw-confirm.test.js"
+    },
+    {
+      "path": "test/u4/draw-run.test.js"
+    },
+    {
+      "path": "test/u4/draw-security.test.js"
+    },
+    {
+      "path": "test/u4/simultaneous.test.js"
+    },
+    {
+      "path": "test/u4/performance.test.js"
+    },
+    {
+      "path": "test/u4/site-js-draw.test.js"
+    },
+    {
+      "path": "test/u4/draw-bar-css.test.js"
+    },
+    {
+      "path": "test/u4/draw.e2e.test.js"
+    }
+  ]
+}
