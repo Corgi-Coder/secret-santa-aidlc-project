@@ -477,6 +477,43 @@ button:disabled {
   margin-top: 1.5rem;
 }
 
+/* ---- U5 "Lost a link?" and the hosting-computer page (C-06, NFR5.1) ---- */
+
+/* Guest [select] [Show their link] on one row when there is room */
+.lost-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.lost-link-row label {
+  margin-bottom: 0;
+}
+
+.lost-link-row select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  font: inherit;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: 0 0.5rem;
+}
+
+/* The alert region takes no room until it has text */
+.lost-link-message:empty {
+  display: none;
+}
+
+.host-organizer-link summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: var(--color-green);
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+}
+
 /* ---- U3 S5 My entry and S3 (refined mockups S3, S5, S7b, C-04) ---- */
 
 /* NFR5.1: long typed values wrap inside their fields at 320 px */
@@ -530,6 +567,20 @@ button:disabled {
   .draw-bar .button-primary {
     width: 100%;
     text-align: center;
+  }
+
+  /* U5 NFR5.1: the picker stacks, full width */
+  .lost-link-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lost-link-row select {
+    width: 100%;
+  }
+
+  .lost-link-row button {
+    width: 100%;
   }
 }
 

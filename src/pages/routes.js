@@ -8,6 +8,11 @@
 // the content type before the handler runs (U2 security-design.md). `json:
 // true` marks routes whose answers, including not-found, are JSON.
 //
+// U5: `crossSiteGet: true` makes organizerRoute apply that cross-site check
+// to a GET too; only the two personal-link lookups set it (U5
+// security-design.md Pattern 1). Organizer handlers also get `query`, the
+// request's query string as URLSearchParams.
+//
 // U3 routes under /p/ carry `guest: true`: the server shell's guestRoute
 // guard resolves the personal secret first (a removed marker never reaches a
 // handler), checks the cross-site header for changes and the body, then
@@ -31,11 +36,14 @@ import { renderDeleted } from './deleted.js';
 import { renderDrawConfirm } from './draw-confirm.js';
 import { drawBarState } from '../logic/draw-rules.js';
 import { createOrganizerSaves, jsonAnswer, refusal, NOT_FOUND_JSON } from './organizer-saves.js';
-import { orderNames, createNameCollator } from '../logic/names.js';
+import { orderNames, orderForPicker, createNameCollator } from '../logic/names.js';
 import { pickEntryFields } from '../logic/entry.js';
 import { MAX_GUESTS } from '../blocks/guests.js';
+import { renderGuestLink, NOT_IN_EVENT_MESSAGE } from './guest-link.js';
+import { renderHostOrganizer, renderHostNoEvent } from './host-organizer.js';
 
 const STATUS_FOR = { invalid: 400, 'not-allowed': 409 };
+const MAX_GUEST_ID_LENGTH = 64; // U5 NFR9.1: checked before any query
 
 export const notFound = () => ({ status: 404, html: NOT_FOUND_PAGE }); // BR2.3
 const page = (status, html) => ({ status, html });
@@ -120,6 +128,7 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
       eventLink: link(`/e/${current.eventId}`),
       basePath: `/o/${secret}`,
       names: orderNames(guests.listNames(), nameCollator), // BR3.1
+      pickerGuests: orderForPicker(guests.listGuests(), nameCollator), // U5 BR1.1, AC6.1.2
       questions: event.listQuestions(),
       answeredIds: new Set(guests.answeredQuestionIds()),
       joined: guests.organizerGuest() !== null, // BR4.3
@@ -136,6 +145,20 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
       errors,
       full
     }));
+
+  // U5 BR1.2, BR1.5, NFR1.2: the chosen guest's name and live personal link,
+  // or null when the id is the wrong length (NFR9.1), names no guest, or the
+  // guest withdrew. Synchronous, with no await between the guest read and
+  // the secret read, so a withdrawal or draw is wholly before or after it
+  // (NFR10.1, NFR10.2; scalability-design.md Pattern 5). Reads only (NFR7.2).
+  const personalLinkFor = (guestId) => {
+    if (typeof guestId !== 'string' || guestId.length < 1 || guestId.length > MAX_GUEST_ID_LENGTH) {
+      return null;
+    }
+    const guest = guests.getGuest(guestId);
+    const secret = guest ? access.personalSecretFor(guest.guestId) : null;
+    return guest && secret ? { name: guest.name, link: link(entryPath(secret)) } : null;
+  };
 
   // U3 BR1.1, BR1.3: S3 with the count line, or the full state at 20.
   const eventPage = (status, current, questions, { values, errors } = {}) => {
@@ -287,6 +310,42 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
         }
         const errors = outcome.kind === 'invalid' ? outcome.fields : [{ field: 'email', message: outcome.message }];
         return organizerJoinPage(STATUS_FOR[outcome.kind], params.secret, { values, errors });
+      }
+    },
+    {
+      // U5 W1, BR1.2, AC6.1.1, AC6.1.3: Show their link with scripts on.
+      // `crossSiteGet` (security-design.md Pattern 1): the server shell
+      // refuses this GET when the browser marks it cross-site or same-site,
+      // with the same not-found as a wrong secret (NFR2.2). Answers
+      // { name, link } and nothing else: no match, answer or email.
+      method: 'GET',
+      pattern: ['o', ':secret', 'guests', ':guestId', 'link'],
+      organizer: true,
+      json: true,
+      body: 'none',
+      crossSiteGet: true,
+      handle: ({ params }) => {
+        const found = personalLinkFor(params.guestId);
+        return found ? jsonAnswer(200, found) : NOT_FOUND_JSON;
+      }
+    },
+    {
+      // U5 W2, BR1.4: Show their link with scripts off; the picker's GET form
+      // sends `guest`. One value only; an unknown, withdrawn, empty, repeated
+      // or missing guest shows S2 with the not-in-event text at the top, 404.
+      method: 'GET',
+      pattern: ['o', ':secret', 'link'],
+      organizer: true,
+      body: 'none',
+      crossSiteGet: true,
+      handle: ({ params, query }) => {
+        const values = query.getAll('guest');
+        const found = values.length === 1 ? personalLinkFor(values[0]) : null;
+        const current = event.getEvent();
+        if (!found) {
+          return page(404, organizerPage(current, params.secret, NOT_IN_EVENT_MESSAGE));
+        }
+        return page(200, renderGuestLink({ event: current, name: found.name, link: found.link, organizerPath: `/o/${params.secret}` }));
       }
     },
     {
@@ -480,6 +539,21 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
       }
     }
   ];
+}
+
+// U5 W3, BR2.2, BR2.3: GET /organizer on the host-only listener, after the
+// server shell's host check (BR2.1). Two reads, no write (NFR7.2): the event,
+// then the organizer secret. After a delete both are gone, so the no-event
+// page shows (NFR8.1).
+export function createHostPage({ settings, event, access }) {
+  return () => {
+    const current = event.getEvent();
+    const secret = current ? access.organizerSecret() : null;
+    if (!current || !secret) {
+      return page(200, renderHostNoEvent({ baseUrl: settings.baseUrl }));
+    }
+    return page(200, renderHostOrganizer({ event: current, organizerLink: `${settings.baseUrl}/o/${secret}` }));
+  };
 }
 
 // Matches a raw path against the route table; `:name` segments capture.

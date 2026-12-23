@@ -3,7 +3,9 @@
 // take-part choice, Gift expectations, Questions for guests, After the party
 // and the locked view. U4 builds the draw bar's three states and the "Start
 // the draw?" dialog. It receives names and counts only, never answers,
-// emails or matches (BR3.1, NFR1.1, NFR1.2).
+// emails or matches (BR3.1, NFR1.1, NFR1.2). U5 adds "Lost a link?", which
+// alone receives each guest's id, name and email (BR1.1, AC6.1.2); still no
+// answer, secret or match.
 import { html, layout, copyLink, plural } from './render.js';
 import { takePartStatus, MAX_QUESTIONS } from '../logic/questions.js';
 import { drawBarState, readyText, drawConfirmText, missingAnswersText, TOO_FEW_MESSAGE } from '../logic/draw-rules.js';
@@ -136,6 +138,39 @@ ${confirmDialog({
 </section>`;
 }
 
+// U5 W1, W2, BR1.1-BR1.5, C-06: "Lost a link?". A GET form to the no-script
+// page, with a labelled select of guests as "name (email)" whose values are
+// guest ids, never secrets (NFR1.2). site.js catches the submit, fetches the
+// one chosen link and opens the dialog; the alert region takes the failure
+// texts (NFR4.1). The dialog is empty until then, so S2 holds no personal
+// link. The same before and after the draw, with no match (AC6.1.3).
+function lostLink({ basePath, pickerGuests }) {
+  const picker = pickerGuests.length === 0
+    ? html`<p data-testid="lost-link-empty">No one has joined yet.</p>`
+    : html`<form method="get" action="${basePath}/link" class="lost-link-form" data-lookup-url="${basePath}/guests" data-testid="lost-link-form">
+<div class="lost-link-row">
+<label for="lost-link-guest">Guest</label>
+<select id="lost-link-guest" name="guest" data-testid="lost-link-guest">
+${pickerGuests.map((guest) => html`<option value="${guest.guestId}">${guest.name} (${guest.email})</option>`)}
+</select>
+<button type="submit" class="button-secondary" data-testid="show-link-button">Show their link</button>
+</div>
+</form>`;
+  return html`<section class="page-section" aria-labelledby="lost-link-heading" data-testid="lost-link-section">
+<h2 id="lost-link-heading">Lost a link?</h2>
+<p class="lost-link-message status-error" role="alert" data-testid="guest-link-message"></p>
+${picker}
+<dialog class="confirm-dialog" aria-labelledby="guest-link-title" data-testid="guest-link-dialog">
+<h2 id="guest-link-title" data-testid="guest-link-title"></h2>
+${copyLink({ id: 'guest-link', label: 'Personal link', value: '', testId: 'guest-link' })}
+<p data-testid="guest-link-warning"></p>
+<div class="dialog-actions">
+<button type="button" class="button-secondary" data-testid="guest-link-dialog-cancel">Close</button>
+</div>
+</dialog>
+</section>`;
+}
+
 // W6, BR5.1: a link to the plain confirmation page; site.js opens the
 // dialog instead when scripts run. Available before and after the draw.
 function afterTheParty({ basePath, guestCount }) {
@@ -199,6 +234,7 @@ export function renderOrganizer({
   eventLink,
   basePath,
   names = [],
+  pickerGuests = [],
   questions = [],
   answeredIds = new Set(),
   joined = false,
@@ -220,6 +256,7 @@ ${takePart({ event, joined, basePath, drawn })}
 </section>
 ${expectations({ event, basePath, drawn })}
 ${questionsSection({ questions, answeredIds, basePath, drawn })}
+${lostLink({ basePath, pickerGuests })}
 ${afterTheParty({ basePath, guestCount: names.length })}
 ${drawBar({ basePath, count: names.length, missingCount, drawn })}`;
   return layout({ title: `${event.name} — Organizer`, eventName: event.name, body, mainClass: 'page-main--draw-bar' });

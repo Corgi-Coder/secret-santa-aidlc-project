@@ -201,16 +201,17 @@ test('the main port refuses a Host that is not on the allow list (ADR-004)', asy
   }
 });
 
-test('the host-only listener answers S7a to every address in U1, with its headers (ADR-004)', async () => {
+// U5 changed this requirement (BR2.2-BR2.4): from the hosting computer, GET
+// /organizer now opens the short page and /site.css and /site.js are served
+// (test/u5/host-page.test.js). Every other case here stays S7a.
+test('the host-only listener answers S7a to every address except U5\'s /organizer and the style and script files, with its headers (ADR-004)', async () => {
   const reference = await rawRequest(app.mainUrl, { path: '/nothing' });
   const port = new URL(app.hostUrl).port;
   const cases = [
     { path: '/' },
-    { path: '/organizer' },
-    { path: '/organizer', headers: { host: `127.0.0.1:${port}` } },
+    { path: '/organizer', headers: { host: `localhost:${Number(port) + 1}` } },
     { path: '/organizer', headers: { host: 'evil.example:8081' } },
     { path: '/organizer', headers: { 'x-forwarded-for': '203.0.113.5' } },
-    { path: '/site.css' },
     { method: 'POST', path: '/events', headers: FORM, body: 'name=P&takingPart=no' }
   ];
   for (const request of cases) {
@@ -220,6 +221,15 @@ test('the host-only listener answers S7a to every address in U1, with its header
     assert.equal(response.headers['content-security-policy'], CSP);
   }
   assert.equal(app.store.get('SELECT COUNT(*) AS n FROM event').n, 0);
+  // U5: the hosting computer's own Host now gets the no-event page, and the
+  // stylesheet is served.
+  const hostPage = await rawRequest(app.hostUrl, { path: '/organizer', headers: { host: `127.0.0.1:${port}` } });
+  assert.equal(hostPage.status, 200);
+  assert.ok(hostPage.body.includes('No event has been set up yet.'));
+  assert.equal(hostPage.headers['content-security-policy'], CSP);
+  const css = await rawRequest(app.hostUrl, { path: '/site.css' });
+  assert.equal(css.status, 200);
+  assert.equal(css.headers['content-security-policy'], CSP);
 });
 
 test('both listeners use the slow-connection limits (security-design.md)', () => {

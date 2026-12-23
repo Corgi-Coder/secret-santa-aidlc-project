@@ -46,10 +46,16 @@ test('S2 holds no answer text, email or match, before and after the draw (AC1.6.
   for (const key of ['ana', 'ben', 'cy']) {
     await joinVia(app, eventId, { name: `Guest-${key}`, email: `${key}-mail@example.com`, [`answer-${questionId}`]: `hobby-${key}-zz` });
   }
+  // U5 BR1.1, AC6.1.2 changed the email part: the "Lost a link?" picker
+  // shows "name (email)" so two guests with one name are told apart. Who has
+  // joined still shows names only, and the email appears nowhere else.
   const check = (page) => {
+    const picker = page.match(/<select[^>]*id="lost-link-guest"[\s\S]*?<\/select>/)?.[0] ?? '';
+    const outsidePicker = page.replace(picker, '');
     for (const key of ['ana', 'ben', 'cy']) {
       assert.ok(page.includes(`Guest-${key}`), `name Guest-${key} shown`);
-      assert.ok(!page.includes(`${key}-mail@example.com`), `email of ${key} on S2`);
+      assert.ok(!outsidePicker.includes(`${key}-mail@example.com`), `email of ${key} on S2 outside the picker`);
+      assert.ok(picker.includes(`Guest-${key} (${key}-mail@example.com)`), `the picker tells ${key} apart`);
       assert.ok(!page.includes(`hobby-${key}-zz`), `answer of ${key} on S2`);
     }
     assert.ok(!page.includes('buying for'));

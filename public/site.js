@@ -419,12 +419,81 @@ function wireDraw(doc) {
   });
 }
 
+// U5 W1, BR1.3, C-06: "Lost a link?". The wording mirrors
+// src/pages/guest-link.js. Name and link go in as plain text (textContent,
+// value), never as markup (NFR3.1).
+const NOT_IN_EVENT = 'That guest is no longer in the event. Reload the page to see who has joined.';
+const LINK_FAILED = "Couldn't get the link. Try again.";
+
+// Show their link fetches the chosen guest's link and opens the dialog with
+// focus on the link field; Close or Escape empties it, so the personal link
+// does not stay in the page, and returns focus to the button (NFR4.1, R-06).
+// A 404 or any failure is said in the section's alert. Without showModal
+// nothing is caught, so the GET form opens the no-script page (BR1.4).
+function wireGuestLink(doc, net) {
+  const form = byTestId(doc, 'lost-link-form');
+  const dialogEl = byTestId(doc, 'guest-link-dialog');
+  if (!form || !dialogEl || typeof dialogEl.showModal !== 'function') {
+    return;
+  }
+  const select = byTestId(form, 'lost-link-guest');
+  const button = byTestId(form, 'show-link-button');
+  const message = byTestId(doc, 'guest-link-message');
+  const title = byTestId(dialogEl, 'guest-link-title');
+  const input = byTestId(dialogEl, 'guest-link-input');
+  const warning = byTestId(dialogEl, 'guest-link-warning');
+  const copyStatus = byTestId(dialogEl, 'guest-link-copy-status');
+  const lookupUrl = form.getAttribute('data-lookup-url');
+  const dialog = wireDialog(dialogEl, 'guest-link-dialog', {
+    onCancel: () => {
+      input.value = '';
+      title.textContent = '';
+      warning.textContent = '';
+      if (copyStatus) {
+        copyStatus.textContent = '';
+      }
+      return button;
+    }
+  });
+
+  // Answers { name, link } from the lookup, or the alert text to show.
+  const lookUp = async (guestId) => {
+    let response;
+    try {
+      response = await net.fetchFn(`${lookupUrl}/${encodeURIComponent(guestId)}/link`, { headers: { accept: 'application/json' } });
+    } catch {
+      return LINK_FAILED;
+    }
+    if (response.status === 404) {
+      return NOT_IN_EVENT;
+    }
+    const data = response.status === 200 ? await response.json().catch(() => null) : null;
+    return typeof data?.name === 'string' && typeof data?.link === 'string' ? data : LINK_FAILED;
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    message.textContent = '';
+    const found = await lookUp(select.value);
+    if (typeof found === 'string') {
+      message.textContent = found;
+      return;
+    }
+    title.textContent = `${found.name}'s personal link`;
+    input.value = found.link;
+    warning.textContent = `Send this only to ${found.name}. If you open it yourself, you'll see who ${found.name} is buying for.`;
+    dialog.show();
+    input.focus();
+  });
+}
+
 export function startOrganizer(doc, net) {
   wireExpectations(doc, net);
   wireTakePart(doc, net);
   wireQuestions(doc, net);
   wireDeleteEvent(doc);
   wireDraw(doc);
+  wireGuestLink(doc, net);
 }
 
 // ---- My entry, S5 (U3: W3, W5, BR2.1, BR2.4, BR2.5, BR3.1, C-04) -----------

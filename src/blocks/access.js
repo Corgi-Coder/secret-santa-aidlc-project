@@ -1,5 +1,6 @@
 // Access block: link secrets and what they open (contract C2 access, BR2.x).
 // Owns the link_secret table.
+import { isHostRequest } from '../logic/host-check.js';
 
 const TOKEN_BYTES = 16; // BR2.1, NFR2.1: 128 bits
 const MAX_ATTEMPTS = 3; // security-design.md: draw again at most 3 times
@@ -67,6 +68,28 @@ export function createAccessBlock({ store, random, now }) {
         guestId
       );
       return { kind: 'ok' };
+    },
+
+    // U5 BR1.2, NFR1.2: the guest's live personal secret, or null when the
+    // guest is unknown or withdrawn (a withdrawn guest has only a removed
+    // marker). Read only (NFR7.2).
+    personalSecretFor(guestId) {
+      if (typeof guestId !== 'string' || guestId === '') {
+        return null;
+      }
+      const row = store.get("SELECT secret FROM link_secret WHERE kind = 'guest' AND subject_id = ?", guestId);
+      return row ? row.secret : null;
+    },
+
+    // U5 BR2.2, BR3.1: the one organizer secret, or null with no event.
+    organizerSecret() {
+      const row = store.get("SELECT secret FROM link_secret WHERE kind = 'organizer'");
+      return row ? row.secret : null;
+    },
+
+    // U5 BR2.1, C2: delegates to the pure check (NFR12.2).
+    isHostRequest(facts) {
+      return isHostRequest(facts);
     },
 
     // U2 BR5.1, AC6.3.3: organizer, guest and removed-marker secrets all go,

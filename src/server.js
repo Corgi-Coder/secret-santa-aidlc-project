@@ -16,7 +16,8 @@ import { createAccessBlock, makeToken } from './blocks/access.js';
 import { createEventBlock } from './blocks/event.js';
 import { createGuestsBlock } from './blocks/guests.js';
 import { createDrawBlock } from './blocks/draw.js';
-import { createRoutes, matchRoute, notFound } from './pages/routes.js';
+import { createRoutes, createHostPage, matchRoute, notFound } from './pages/routes.js';
+import { startupLines } from './logic/startup.js';
 import { renderFault, TOO_LARGE_PAGE } from './pages/fault.js';
 import { NOT_FOUND_JSON, INVALID_JSON } from './pages/organizer-saves.js';
 import { renderRemoved } from './pages/removed.js';
@@ -50,8 +51,18 @@ function rawPath(url) {
   return String(url ?? '/').split('?')[0];
 }
 
+// U5 BR1.4: the query string, for the no-script link page's `guest` field.
+function queryOf(url) {
+  const text = String(url ?? '');
+  const at = text.indexOf('?');
+  return new URLSearchParams(at < 0 ? '' : text.slice(at + 1));
+}
+
 // BR2.5, NFR2.3; U2 NFR2.2: the leftover-backups page is treated the same.
-const carriesSecret = (path) => path.startsWith('/o/') || path.startsWith('/p/') || path.startsWith('/deleted/');
+// U5 BR2.2, NFR2.6: so is the hosting-computer page, which shows the
+// organizer link.
+const carriesSecret = (path) =>
+  path.startsWith('/o/') || path.startsWith('/p/') || path.startsWith('/deleted/') || path === '/organizer';
 
 const LEFTOVER_LIFETIME_MS = 24 * 60 * 60 * 1000; // U2 security-design.md
 
@@ -135,6 +146,7 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
   const draw = createDrawBlock({ store, random, now, event, guests, computeMatches });
   const leftovers = createLeftoverSlot({ random, now });
   const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers });
+  const hostPage = createHostPage({ settings, event, access }); // U5 BR2.2, BR2.3
   const staticCache = new Map(); // served from memory after the first read
 
   const mainServer = http.createServer();
@@ -200,15 +212,18 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
   // U2 security-design.md, organizerRoute: secret guard first (before any
   // body is read), then the cross-site check for changes, then the body. A
   // refusal is the identical not-found answer, JSON for JSON routes.
+  // U5 security-design.md Pattern 1, NFR2.2: a GET route that sets
+  // `crossSiteGet` (the two personal-link lookups) gets the cross-site check
+  // too; every other GET, such as S2, still opens from a link in another app.
   async function organizerRoute(req, route, params) {
     const refuse = () => (route.json ? NOT_FOUND_JSON : notFound());
     if (access.resolve(params.secret)?.kind !== 'organizer') {
       return refuse(); // NFR2.1
     }
-    if (req.method !== 'GET' && isCrossSiteFetch(req.headers)) {
+    if ((req.method !== 'GET' || route.crossSiteGet) && isCrossSiteFetch(req.headers)) {
       return refuse();
     }
-    return handleWithBody(req, route, { params });
+    return handleWithBody(req, route, { params, query: queryOf(req.url) });
   }
 
   // U3 BR3.3: what a removed marker answers, by method, without reading the
@@ -331,10 +346,32 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
     };
   }
 
+  // U5 BR2.1, entities.md RequestFacts: what the host check reads from a
+  // request on the host-only listener. The port is the one actually bound
+  // (R-06). Never stored or logged.
+  const hostFacts = (req) => ({
+    listener: 'host',
+    remoteAddress: req.socket.remoteAddress,
+    hostHeader: req.headers.host,
+    headerNames: Object.keys(req.headers),
+    boundPort: hostServer.address()?.port
+  });
+
+  // ADR-004; U5 BR2.4, security-design.md Pattern 3: the host-only listener
+  // serves the style and script files (no data), GET /organizer to a request
+  // made on the hosting computer, and the identical S7a to everything else.
+  async function respondHost(req, path) {
+    if (req.method === 'GET' && STATIC_FILES.has(path)) {
+      return staticFile(path);
+    }
+    if (req.method === 'GET' && path === '/organizer' && access.isHostRequest(hostFacts(req))) {
+      return hostPage();
+    }
+    return notFound();
+  }
+
   mainServer.on('request', handleWith(respondMain));
-  // ADR-004: the host-only listener serves nothing in U1 (U5 adds /organizer
-  // behind isHostRequest); every address answers S7a.
-  hostServer.on('request', handleWith(async () => notFound()));
+  hostServer.on('request', handleWith(respondHost));
 
   for (const server of [mainServer, hostServer]) {
     server.headersTimeout = HEADERS_TIMEOUT_MS;
@@ -383,7 +420,9 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
     },
     async close() {
       await Promise.all([close(mainServer), close(hostServer)]);
-    }
+    },
+    // U5 BR3.1, observability-design.md: for the start-up lines.
+    organizerSecret: () => access.organizerSecret()
   };
 }
 
@@ -422,8 +461,9 @@ export async function main(env = process.env) {
   process.on('unhandledRejection', crash);
 
   const app = createApp({ settings, store, log });
+  let hostUrl;
   try {
-    await app.listen();
+    ({ hostUrl } = await app.listen());
   } catch (error) {
     await app.close();
     store.close();
@@ -435,6 +475,17 @@ export async function main(env = process.env) {
   }
   // NFR11.2: one line, no secrets.
   process.stdout.write(`Secret Santa is running at ${settings.baseUrl} (listening on ${settings.host}:${settings.port}, data ${settings.dbPath})\n`);
+  // U5 BR3.1, ADR-004, NFR11.2: then the organizer link and the hosting-
+  // computer address on the bound host port, or where to create an event.
+  // Standard output only, never the error log (NFR11.1); printed once per
+  // start (Q3 = A). A failed read is logged without detail and the app keeps
+  // running: the host page is the other way back (NFR7.1).
+  try {
+    const lines = startupLines({ baseUrl: settings.baseUrl, hostPort: new URL(hostUrl).port, organizerSecret: app.organizerSecret() });
+    process.stdout.write(lines.map((line) => `${line}\n`).join(''));
+  } catch (error) {
+    log.error({ error });
+  }
 }
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
