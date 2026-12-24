@@ -29,17 +29,22 @@ Node.js's built-in modules (`node:http`, `node:sqlite`, `node:test`).
 - After the draw, unwrap a gift to see their match and the match's answers,
   with an optional jingle.
 
-**Festive extras:** falling snow, a countdown to Christmas, candy-cane stripes,
-and elves that peek over the page sections now and then. All movement switches
-off when a device asks for reduced motion.
-
 | Join the exchange | Welcome and code name |
 | --- | --- |
 | ![Join form](docs/screenshots/join.png) | ![Welcome page](docs/screenshots/welcome.png) |
 
-| Before unwrapping | After unwrapping |
+After the draw, each guest unwraps their match:
+
+![Unwrapping the gift to reveal the match](docs/screenshots/gift-unwrap.gif)
+
+**Festive extras:** falling snow, a countdown to Christmas, candy-cane stripes,
+an elf that peeks over the page sections every 15 to 30 seconds, and a snowman
+that waves when someone new joins. All movement switches off when a device asks
+for reduced motion.
+
+| An elf peeking | The snowman waving |
 | --- | --- |
-| ![Wrapped gift](docs/screenshots/gift.png) | ![The match](docs/screenshots/match.png) |
+| ![An elf peeking over a section's stripe](docs/screenshots/elf-peek.gif) | ![The snowman waving: Ho ho ho! Someone new joined!](docs/screenshots/snowman-wave.gif) |
 
 ## How it works
 
