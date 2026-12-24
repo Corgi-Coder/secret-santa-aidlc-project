@@ -14,8 +14,11 @@ Node.js's built-in modules (`node:http`, `node:sqlite`, `node:test`).
 ## What it does
 
 **For the organizer**
-- Create the event: a name, gift expectations, and up to 20 questions for
-  guests, each required or optional.
+- Create an event: a name, an optional party date, gift expectations, and up
+  to 20 questions for guests, each required or optional.
+- Several events can run at once (50 by default), each with its own links and
+  guests. Old events are tidied away automatically: 30 days after the party
+  date, or without a date 30 days after the draw (90 days if it never runs).
 - Share one event link. Watch who joins; the page updates by itself every 10
   seconds, and a snowman waves when someone new arrives.
 - Resend a guest's personal link if they lose it.
@@ -37,7 +40,7 @@ After the draw, each guest unwraps their match:
 
 ![Unwrapping the gift to reveal the match](docs/screenshots/gift-unwrap.gif)
 
-**Festive extras:** falling snow, a countdown to Christmas, candy-cane stripes,
+**Festive extras:** falling snow, a countdown to Christmas (and to the party, when it has a date), candy-cane stripes,
 an elf that peeks over the page sections every 15 to 30 seconds, and a snowman
 that waves when someone new joins. All movement switches off when a device asks
 for reduced motion.
@@ -77,7 +80,8 @@ flowchart LR
 ## Try the demo
 
 Demo mode runs a sample event with five made-up guests, so you can try both
-sides without setting anything up. Everything resets every hour.
+sides without setting anything up. The sample event resets every hour, and
+visitors can create their own events, which are removed after a day.
 
 ```sh
 SANTA_DEMO=on SANTA_BASE_URL=http://127.0.0.1:8080 npm start
@@ -109,6 +113,7 @@ their own devices, put it behind something that serves HTTPS and forwards to
 | `SANTA_LOG_PATH` | `data/errors.log` | Error log |
 | `SANTA_BACKUP_DIR` | `data/backups` | Where `npm run backup` writes copies |
 | `SANTA_DEMO` | `off` | `on` runs the public demo |
+| `SANTA_MAX_EVENTS` | `50` | how many events may exist at once (1 to 1000) |
 
 `npm run backup` writes a consistent copy of the data file, safe while the app
 is running.

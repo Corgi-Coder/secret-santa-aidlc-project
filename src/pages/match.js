@@ -27,5 +27,5 @@ ${match.answers.map((answer) => html`<dt>${answer.question}</dt><dd class="typed
 </dl>
 <p class="keep-secret"><strong>Keep it secret!</strong></p>
 </div>`;
-  return layout({ title: 'Your match', eventName: event.name, body });
+  return layout({ title: 'Your match', eventName: event.name, eventDate: event.eventDate, body });
 }

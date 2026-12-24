@@ -45,3 +45,21 @@ export function christmasCountdown(today) {
   const sleeps = 25 - day;
   return sleeps === 1 ? "1 sleep until Christmas — it's Christmas Eve!" : `${sleeps} sleeps until Christmas!`;
 }
+
+// Owner request 2026-12-24: the event countdown beside the Christmas one,
+// only when the organizer gave a party date (YYYY-MM-DD). Counts calendar
+// days from `today`'s own date; null once the day has passed.
+export function eventCountdown(event, today) {
+  if (!event?.eventDate || !(today instanceof Date) || Number.isNaN(today.getTime())) {
+    return null;
+  }
+  const [year, month, day] = event.eventDate.split('-').map(Number);
+  const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  if (days < 0) {
+    return null;
+  }
+  if (days === 0) {
+    return `It's party day for ${event.name}!`;
+  }
+  return days === 1 ? `1 day until ${event.name}: it's tomorrow!` : `${days} days until ${event.name}!`;
+}

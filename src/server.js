@@ -22,6 +22,9 @@ import { renderFault, TOO_LARGE_PAGE } from './pages/fault.js';
 import { NOT_FOUND_JSON, INVALID_JSON } from './pages/organizer-saves.js';
 import { renderRemoved } from './pages/removed.js';
 import { createDemo, withDemoBanner } from './demo.js';
+import { createScope } from './scope.js';
+import { createCleanup } from './cleanup.js';
+import { DEFAULT_MAX_EVENTS } from './settings.js';
 
 const BODY_LIMIT_BYTES = 64 * 1024; // NFR9.2
 const HEADERS_TIMEOUT_MS = 5000; // security-design.md: slow connections
@@ -134,14 +137,32 @@ function createLeftoverSlot({ random, now }) {
 }
 
 export function createApp({ settings, store, random = createSecureRandom(), log, now = () => new Date().toISOString(), timers = globalThis }) {
-  const access = createAccessBlock({ store, random, now });
-  const event = createEventBlock({ store, random, now });
-  const guests = createGuestsBlock({ store, random, now, event, access });
-  const draw = createDrawBlock({ store, random, now, event, guests, computeMatches });
+  // Owner request 2026-12-24: several events. Every block reads the one
+  // scope, which runScoped sets around each handler (src/scope.js).
+  const scope = createScope();
+  const access = createAccessBlock({ store, random, now, scope });
+  const event = createEventBlock({ store, random, now, scope, maxEvents: settings.maxEvents ?? DEFAULT_MAX_EVENTS });
+  const guests = createGuestsBlock({ store, random, now, event, access, scope });
+  const draw = createDrawBlock({ store, random, now, event, guests, computeMatches, scope });
   const leftovers = createLeftoverSlot({ random, now });
   // Owner request 2026-12-24: the public demo, only with SANTA_DEMO=on.
-  const demo = settings.demo ? createDemo({ store, event, guests, draw, access }, timers) : null;
-  const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers, demo });
+  const demo = settings.demo ? createDemo({ store, scope, event, guests, draw, access }, timers) : null;
+  const cleanup = createCleanup({ store, scope, event, guests, draw, access, now, timers, log, demoEventId: () => demo?.eventId() });
+  const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers, demo, now });
+
+  // The event a route is about: from the secret under /o/ and /p/, the id
+  // under /e/, none elsewhere. An unknown secret scopes to '' (no event), so
+  // nothing outside its event is ever in reach.
+  const eventIdFor = (route, params) => {
+    if (route.pattern[0] === 'o' || route.pattern[0] === 'p') {
+      return access.eventIdOf(params.secret) ?? '';
+    }
+    if (route.pattern[0] === 'e') {
+      return params.eventId ?? '';
+    }
+    return null;
+  };
+  const runScoped = (route, params, context) => scope.run(eventIdFor(route, params), () => route.handle(context));
   const staticCache = new Map(); // served from memory after the first read
 
   const mainServer = http.createServer();
@@ -195,16 +216,16 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
         return { ...INVALID_JSON, closeConnection: true };
       }
       const json = parseJsonObject(text);
-      return json ? route.handle({ ...context, json }) : INVALID_JSON;
+      return json ? runScoped(route, context.params, { ...context, json }) : INVALID_JSON;
     }
     if (route.body === 'form') {
       const form = await readForm(req);
       if (form === TOO_LARGE) {
         return { status: 400, html: TOO_LARGE_PAGE, closeConnection: true };
       }
-      return route.handle({ ...context, form });
+      return runScoped(route, context.params, { ...context, form });
     }
-    return route.handle(context);
+    return runScoped(route, context.params, context);
   }
 
   // U2 security-design.md, organizerRoute: secret guard first (before any
@@ -232,7 +253,7 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
     if (req.method !== 'GET') {
       return { status: 303, location: `/p/${params.secret}` };
     }
-    const current = event.getEvent();
+    const current = scope.run(access.eventIdOf(params.secret) ?? '', () => event.getEvent());
     return current ? { status: 200, html: renderRemoved({ event: current }) } : notFound();
   }
 
@@ -322,7 +343,7 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
         return { status: 400, html: TOO_LARGE_PAGE, closeConnection: true };
       }
     }
-    return found.route.handle({ params: found.params, form });
+    return runScoped(found.route, found.params, { params: found.params, form });
   }
 
   function handleWith(respond) {
@@ -413,16 +434,19 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
         log.notice('start-compact-failed', { step: compacted.step, error: compacted.error?.code ?? compacted.error?.constructor?.name });
       }
       demo?.start(); // seeded before the first visitor can arrive
+      cleanup.start(); // owner request 2026-12-24: now and every hour
       const mainUrl = await listen(mainServer, settings.port, 'SANTA_PORT');
       const hostUrl = await listen(hostServer, settings.hostPort, 'SANTA_HOST_PORT');
       return { mainUrl, hostUrl };
     },
     async close() {
       demo?.stop();
+      cleanup.stop();
       await Promise.all([close(mainServer), close(hostServer)]);
     },
     // U5 BR3.1, observability-design.md: for the start-up lines.
-    organizerSecret: () => access.organizerSecret()
+    organizerSecret: () => access.organizerSecret(),
+    eventCount: () => event.countEvents()
   };
 }
 
@@ -482,7 +506,7 @@ export async function main(env = process.env) {
   // start (Q3 = A). A failed read is logged without detail and the app keeps
   // running: the host page is the other way back (NFR7.1).
   try {
-    const lines = startupLines({ baseUrl: settings.baseUrl, mainPort: new URL(mainUrl).port, hostPort: new URL(hostUrl).port, organizerSecret: app.organizerSecret() });
+    const lines = startupLines({ baseUrl: settings.baseUrl, mainPort: new URL(mainUrl).port, hostPort: new URL(hostUrl).port, organizerSecret: app.organizerSecret(), eventCount: app.eventCount(), maxEvents: settings.maxEvents });
     process.stdout.write(lines.map((line) => `${line}\n`).join(''));
   } catch (error) {
     log.error({ error });

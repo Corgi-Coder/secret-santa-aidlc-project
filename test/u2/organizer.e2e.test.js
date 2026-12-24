@@ -84,8 +84,9 @@ test('the organizer sets up, takes part, draws and deletes the event end to end 
   const organizerLink = valueOf(organizerPage, 'organizer-link-input');
   const eventLink = valueOf(organizerPage, 'event-link-input');
 
-  // BR1.1: a second event is refused while this one exists.
-  assert.match(await text(`${baseUrl}/`), /An event is already set up/);
+  // Owner request 2026-12-24: several events at once, so the start page
+  // still offers the form (BR1.1's one event is replaced).
+  assert.match(await text(`${baseUrl}/`), /data-testid="create-event-form"/);
 
   // W3: save the gift expectations.
   const expectations = await saveJson(`${organizerLink}/expectations`, 'PATCH', { value: 'Spend about $30.' });

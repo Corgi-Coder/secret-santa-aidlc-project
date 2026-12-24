@@ -121,9 +121,11 @@ test('a too-long question refuses the form, creates nothing and keeps every type
   assert.deepEqual(rows.map((row) => row.includes(' hidden')).slice(0, 5), [false, false, false, false, true], 'rows up to the last typed one show');
 });
 
-test('the questions are refused once an event exists, like the rest of the form', async () => {
+// Owner request 2026-12-24: a second event is allowed; its questions are its own.
+test('a second event gets its own questions, and the first keeps none', async () => {
   await postForm(`${app.mainUrl}/events`, VALID);
-  const response = await postForm(`${app.mainUrl}/events`, { ...VALID, 'question-1': 'Second try?' });
-  assert.equal(response.status, 409);
-  assert.equal(storedQuestions().length, 0);
+  const response = await postForm(`${app.mainUrl}/events`, { ...VALID, name: 'Second party', 'question-1': 'Second try?' });
+  assert.equal(response.status, 303);
+  const rows = app.store.all('SELECT e.name, q.text FROM question q JOIN event e ON e.event_id = q.event_id').map((row) => ({ ...row }));
+  assert.deepEqual(rows, [{ name: 'Second party', text: 'Second try?' }]);
 });

@@ -89,5 +89,5 @@ ${questions.map((question) => {
 </div>
 </form>
 ${withdrawSection({ event, entryPath })}`;
-  return layout({ title: 'Your entry', eventName: event.name, body });
+  return layout({ title: 'Your entry', eventName: event.name, eventDate: event.eventDate, body });
 }

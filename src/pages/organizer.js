@@ -71,6 +71,19 @@ ${confirmDialog({
   })}`;
 }
 
+// Owner request 2026-12-24: the optional party date, autosaved when it
+// changes; it stays editable after the draw.
+function partyDate({ event, basePath }) {
+  return html`<section class="page-section" aria-labelledby="date-heading">
+<h2 id="date-heading">Party date</h2>
+<div class="save-field" data-save-scope>
+<input type="date" id="field-eventDate" value="${event.eventDate ?? ''}" aria-labelledby="date-heading" aria-describedby="hint-eventDate" data-save-url="${basePath}/date" data-testid="event-date-input">
+<p class="field-hint" id="hint-eventDate">Optional. Guests see a countdown to it, and the event is removed 30 days after it. Without a date, the event is removed 30 days after the draw, or 90 days after it was created if the draw never runs.</p>
+<p class="save-line">${saveStatus('date-save-status')}</p>
+</div>
+</section>`;
+}
+
 // BR1.2, C-01: autosaved when focus leaves it.
 function expectations({ event, basePath, drawn }) {
   const control = drawn
@@ -252,10 +265,11 @@ ${whoJoined(names)}
 </div>
 ${takePart({ event, joined, basePath, drawn })}
 </section>
+${partyDate({ event, basePath })}
 ${expectations({ event, basePath, drawn })}
 ${questionsSection({ questions, answeredIds, basePath, drawn })}
 ${lostLink({ linkRows })}
 ${afterTheParty({ basePath, guestCount: names.length })}
 ${drawBar({ basePath, count: names.length, missingCount, drawn })}`;
-  return layout({ title: `${event.name} — Organizer`, eventName: event.name, body, mainClass: 'page-main--draw-bar' });
+  return layout({ title: `${event.name} — Organizer`, eventName: event.name, eventDate: event.eventDate, body, mainClass: 'page-main--draw-bar' });
 }

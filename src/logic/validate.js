@@ -28,8 +28,40 @@ export const MESSAGES = {
   questionEmpty: 'Not saved: a question needs some wording.',
   questionLong: 'Not saved: questions can be up to 200 characters.',
   // Host feedback 2026-12-24: questions typed on the create-event form.
-  newQuestionLong: 'Error: Questions can be up to 200 characters.'
+  newQuestionLong: 'Error: Questions can be up to 200 characters.',
+  // Owner request 2026-12-24: the optional party date.
+  eventDateInvalid: 'Error: Enter the party date as a real date, or leave it blank.',
+  eventDatePast: "Error: The party date can't be in the past.",
+  eventDateFar: 'Error: The party date must be within the next two years.'
 };
+
+const DATE_FORM = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Owner request 2026-12-24: a blank date is none; otherwise a real
+// YYYY-MM-DD day from yesterday (time zones differ) to two years after
+// `today` (YYYY-MM-DD, the server's day).
+export function validateEventDate(raw, today) {
+  const text = trimmed(raw);
+  if (text === '') {
+    return { ok: true, value: null };
+  }
+  const parts = DATE_FORM.exec(text);
+  const day = parts ? Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : NaN;
+  if (Number.isNaN(day) || new Date(day).toISOString().slice(0, 10) !== text) {
+    return { ok: false, message: MESSAGES.eventDateInvalid };
+  }
+  const todayMs = Date.parse(`${today}T00:00:00.000Z`);
+  if (day < todayMs - DAY_MS) {
+    return { ok: false, message: MESSAGES.eventDatePast };
+  }
+  const limit = new Date(todayMs);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 2);
+  if (day > limit.getTime()) {
+    return { ok: false, message: MESSAGES.eventDateFar };
+  }
+  return { ok: true, value: text };
+}
 
 // Anything that is not a string is treated as empty text (NFR3).
 function trimmed(value) {

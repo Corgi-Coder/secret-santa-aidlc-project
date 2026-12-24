@@ -19,7 +19,7 @@ export function renderDeleteConfirm({ event, guestCount, organizerPath }) {
 <button type="submit" class="button-primary" data-testid="delete-event-confirm">Delete event</button>
 </div>
 </form>`;
-  return layout({ title: 'Delete this event?', eventName: event.name, body });
+  return layout({ title: 'Delete this event?', eventName: event.name, eventDate: event.eventDate, body });
 }
 
 const errorCode = (error) => error?.code ?? error?.constructor?.name ?? 'unknown';

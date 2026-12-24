@@ -6,7 +6,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestApp, createEventVia, joinAs, organizerHtml, hostGet, organizerPath, secretOf } from './helpers.js';
 
-const LIVE_SECRETS = "SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'";
+const LIVE_SECRETS = "SELECT subject_id, secret FROM link_secret WHERE kind = 'guest' AND (?1 IS NULL OR event_id = ?1)"; // owner request 2026-12-24: scoped
 const fault = { on: null };
 
 // `all` throws for the live-secret read (S2), `get` for the event read (host
@@ -22,7 +22,7 @@ function faultyStore(store) {
       return store.all(sql, ...params);
     },
     get(sql, ...params) {
-      if (fault.on === 'event' && sql === 'SELECT * FROM event') {
+      if (fault.on === 'event' && sql === 'SELECT * FROM event WHERE (?1 IS NULL OR event_id = ?1) ORDER BY rowid LIMIT 1') { // owner request 2026-12-24: scoped
         throw new Error('injected fault MARKER-event');
       }
       return store.get(sql, ...params);

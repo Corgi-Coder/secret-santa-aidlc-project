@@ -10,6 +10,8 @@ export class SettingsError extends Error {
   }
 }
 
+export const DEFAULT_MAX_EVENTS = 50; // owner request 2026-12-24
+
 const DEFAULTS = {
   host: '127.0.0.1',
   port: '8080',
@@ -86,5 +88,10 @@ export function loadSettings(env, cwd = process.cwd()) {
   if (demoSetting !== 'on' && demoSetting !== 'off') {
     throw new SettingsError(`SANTA_DEMO must be "on" or "off" (got "${demoSetting}").`);
   }
-  return { baseUrl, host, port, hostPort, demo: demoSetting === 'on', ...storage };
+  // Owner request 2026-12-24: how many events may exist at once.
+  const rawMax = read(env, 'SANTA_MAX_EVENTS', String(DEFAULT_MAX_EVENTS));
+  if (!/^\d+$/.test(rawMax) || Number(rawMax) < 1 || Number(rawMax) > 1000) {
+    throw new SettingsError(`SANTA_MAX_EVENTS must be a whole number from 1 to 1000 (got "${rawMax}").`);
+  }
+  return { baseUrl, host, port, hostPort, demo: demoSetting === 'on', maxEvents: Number(rawMax), ...storage };
 }

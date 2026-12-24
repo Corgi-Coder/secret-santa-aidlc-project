@@ -6,7 +6,8 @@ import { MIN_PARTICIPANTS, TOO_FEW_MESSAGE } from '../logic/draw-rules.js'; // U
 
 export const NO_ANSWER = '(No answer)'; // BR4.4
 
-export function createDrawBlock({ store, random, now, event, guests, computeMatches }) {
+// Owner request 2026-12-24: clearAll is limited to `scope.eventId`.
+export function createDrawBlock({ store, random, now, event, guests, computeMatches, scope = { eventId: null } }) {
   return {
     // BR4.3: reads the participants, stores the matches and locks the event
     // inside the caller's transaction, so all of it happens or none does.
@@ -37,7 +38,7 @@ export function createDrawBlock({ store, random, now, event, guests, computeMatc
 
     // U2 BR5.1: first step of deleting the event.
     clearAll() {
-      store.run('DELETE FROM "match"');
+      store.run('DELETE FROM "match" WHERE giver_guest_id IN (SELECT guest_id FROM guest WHERE (?1 IS NULL OR event_id = ?1))', scope.eventId);
       return { kind: 'ok' };
     },
 

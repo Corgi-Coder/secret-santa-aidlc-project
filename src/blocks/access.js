@@ -1,5 +1,6 @@
 // Access block: link secrets and what they open (contract C2 access, BR2.x).
-// Owns the link_secret table.
+// Owns the link_secret table. Owner request 2026-12-24: each secret records
+// its event, and the lists and clearAll are limited to `scope.eventId`.
 import { isHostRequest } from '../logic/host-check.js';
 
 const TOKEN_BYTES = 16; // BR2.1, NFR2.1: 128 bits
@@ -21,29 +22,49 @@ export function makeUniqueToken(random, isTaken) {
   throw new Error(`could not make a unique token in ${MAX_ATTEMPTS} attempts`);
 }
 
-export function createAccessBlock({ store, random, now }) {
+export function createAccessBlock({ store, random, now, scope = { eventId: null } }) {
   const isTaken = (secret) =>
     store.get('SELECT 1 AS taken FROM link_secret WHERE secret = ?', secret) !== undefined;
 
-  const createSecret = (kind, subjectId) => {
+  const createSecret = (kind, subjectId, eventId) => {
     const secret = makeUniqueToken(random, isTaken);
     store.run(
-      'INSERT INTO link_secret (secret, kind, subject_id, created_at) VALUES (?, ?, ?, ?)',
+      'INSERT INTO link_secret (secret, kind, subject_id, created_at, event_id) VALUES (?, ?, ?, ?, ?)',
       secret,
       kind,
       subjectId,
-      now()
+      now(),
+      eventId ?? null
     );
     return secret;
   };
 
   return {
-    createOrganizerSecret() {
-      return createSecret('organizer', null);
+    // Owner request 2026-12-24: for the event just created, or the scope's.
+    createOrganizerSecret(eventId = scope.eventId) {
+      return createSecret('organizer', null, eventId);
     },
 
+    // The guest's own event, read from the guest row.
     createPersonalSecret(guestId) {
-      return createSecret('guest', guestId);
+      const row = store.get('SELECT event_id FROM guest WHERE guest_id = ?', guestId);
+      return createSecret('guest', guestId, row?.event_id);
+    },
+
+    // Owner request 2026-12-24: the event a secret belongs to, or null; the
+    // server shell scopes each /o/ and /p/ request with it.
+    eventIdOf(secret) {
+      if (typeof secret !== 'string' || secret === '') {
+        return null;
+      }
+      return store.get('SELECT event_id FROM link_secret WHERE secret = ?', secret)?.event_id ?? null;
+    },
+
+    // Owner request 2026-12-24: every organizer secret by event, for the
+    // hosting-computer page; never scoped.
+    organizerSecretsByEvent() {
+      const rows = store.all("SELECT event_id, secret FROM link_secret WHERE kind = 'organizer'");
+      return new Map(rows.map((row) => [row.event_id, row.secret]));
     },
 
     // BR2.2, NFR2.5: an exact lookup in the store; callers check the kind.
@@ -86,13 +107,13 @@ export function createAccessBlock({ store, random, now }) {
     // a Map of guestId to secret. A withdrawn guest has only a removed marker,
     // so is absent. Read only (NFR7.2).
     liveGuestSecrets() {
-      const rows = store.all("SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'");
+      const rows = store.all("SELECT subject_id, secret FROM link_secret WHERE kind = 'guest' AND (?1 IS NULL OR event_id = ?1)", scope.eventId);
       return new Map(rows.map((row) => [row.subject_id, row.secret]));
     },
 
     // U5 BR2.2, BR3.1: the one organizer secret, or null with no event.
     organizerSecret() {
-      const row = store.get("SELECT secret FROM link_secret WHERE kind = 'organizer'");
+      const row = store.get("SELECT secret FROM link_secret WHERE kind = 'organizer' AND (?1 IS NULL OR event_id = ?1)", scope.eventId);
       return row ? row.secret : null;
     },
 
@@ -104,7 +125,7 @@ export function createAccessBlock({ store, random, now }) {
     // U2 BR5.1, AC6.3.3: organizer, guest and removed-marker secrets all go,
     // so every old link resolves to none (S7a).
     clearAll() {
-      store.run('DELETE FROM link_secret');
+      store.run('DELETE FROM link_secret WHERE (?1 IS NULL OR event_id = ?1)', scope.eventId);
       return { kind: 'ok' };
     }
   };

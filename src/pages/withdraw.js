@@ -14,5 +14,5 @@ export function renderWithdrawConfirm({ event, entryPath }) {
 <button type="submit" class="button-primary" data-submitting-label="Withdrawing…" data-testid="withdraw-confirm">Withdraw</button>
 </div>
 </form>`;
-  return layout({ title, eventName: event.name, body });
+  return layout({ title, eventName: event.name, eventDate: event.eventDate, body });
 }

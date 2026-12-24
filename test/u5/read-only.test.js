@@ -7,8 +7,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestApp, createEventVia, joinAs, organizerHtml, hostGet, countingStore } from './helpers.js';
 
-const LIST_GUESTS = 'SELECT guest_id, name, email, is_organizer FROM guest ORDER BY joined_at, rowid';
-const LIVE_SECRETS = "SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'";
+// Owner request 2026-12-24 (several events): both reads are limited to the
+// request's event.
+const LIST_GUESTS = 'SELECT guest_id, name, email, is_organizer FROM guest WHERE (?1 IS NULL OR event_id = ?1) ORDER BY joined_at, rowid';
+const LIVE_SECRETS = "SELECT subject_id, secret FROM link_secret WHERE kind = 'guest' AND (?1 IS NULL OR event_id = ?1)";
 
 let app;
 let counted;
@@ -66,6 +68,7 @@ test('S2 with 20 guests makes exactly two store reads for the list: the guests a
   assert.equal((page.text.match(/data-testid="guest-link-row"/g) ?? []).length, 20);
   assert.equal(sql.filter((text) => text === LIST_GUESTS).length, 1, 'one guest list read');
   assert.equal(sql.filter((text) => text === LIVE_SECRETS).length, 1, 'one live-secret read');
-  assert.equal(sql.filter((text) => /link_secret/.test(text) && text !== LIVE_SECRETS).length, 1, 'only the organizer check reads link_secret besides');
+  // Owner request 2026-12-24: plus the one read that finds the secret's event.
+  assert.equal(sql.filter((text) => /link_secret/.test(text) && text !== LIVE_SECRETS).length, 2, 'only the event lookup and the organizer check read link_secret besides');
   assert.ok(!sql.some((text) => /WHERE guest_id = \?|subject_id = \?/.test(text)), 'no read per guest');
 });

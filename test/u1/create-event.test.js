@@ -93,13 +93,11 @@ test('an over-long name answers 400 and keeps what was typed, including the choi
 
 // Changed by U2: FR1.3's wording and BR1.1 replace the interim message with
 // S8, which shows no form.
-test('a second event answers 409 with S8 "An event is already set up" and keeps the first (BR1.3, U2 BR1.1)', async () => {
+// Owner request 2026-12-24: several events at once replace BR1.3's one
+// event (BR1.3, U2 BR1.1).
+test('a second event is created and the first is kept', async () => {
   await postForm(`${app.mainUrl}/events`, VALID);
   const response = await postForm(`${app.mainUrl}/events`, { ...VALID, name: 'Another party' });
-  assert.equal(response.status, 409);
-  const page = await response.text();
-  assert.match(page, /<h1[^>]*>An event is already set up<\/h1>/);
-  assert.ok(!page.includes('<form'), 'S8 offers no form');
-  assert.equal(app.store.get('SELECT COUNT(*) AS n FROM event').n, 1);
-  assert.equal(app.store.get('SELECT name FROM event').name, 'Office Party 2026');
+  assert.equal(response.status, 303);
+  assert.deepEqual(app.store.all('SELECT name FROM event ORDER BY rowid').map((row) => row.name), ['Office Party 2026', 'Another party']);
 });

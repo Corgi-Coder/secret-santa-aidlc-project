@@ -99,13 +99,16 @@ test('at start the demo seeds the sample event, its questions and five fake gues
 test('the reset runs every hour, and only in demo mode', async () => {
   app = await startDemo();
   assert.equal(DEMO_RESET_MS, 60 * 60 * 1000);
-  assert.equal(app.timers.intervals.length, 1);
-  assert.equal(app.timers.intervals[0].ms, DEMO_RESET_MS);
-  assert.equal(app.timers.intervals[0].unrefed, true, 'never keeps the process alive by itself');
+  // Owner request 2026-12-24: the hourly event cleanup runs beside it.
+  assert.equal(app.timers.intervals.length, 2);
+  for (const handle of app.timers.intervals) {
+    assert.equal(handle.ms, DEMO_RESET_MS);
+    assert.equal(handle.unrefed, true, 'never keeps the process alive by itself');
+  }
   await app.close();
-  assert.equal(app.timers.intervals[0].cleared, true);
+  assert.ok(app.timers.intervals.every((handle) => handle.cleared));
   app = await startDemo({ demo: false });
-  assert.equal(app.timers.intervals.length, 0);
+  assert.equal(app.timers.intervals.length, 1, 'only the cleanup');
   assert.equal(app.store.get('SELECT COUNT(*) AS n FROM event').n, 0, 'no sample data outside demo mode');
 });
 
@@ -163,11 +166,32 @@ test('every page carries the demo banner, and pages outside demo mode do not', a
   for (const path of ['/', organizer, eventPath, '/no-such-page']) {
     const page = (await (await fetch(`${app.mainUrl}${path}`)).text()).replaceAll('&#39;', "'");
     assert.match(page, /<\/header>\n<div class="demo-banner" role="note" data-testid="demo-banner">/, `banner on ${path}`);
-    assert.ok(page.includes("Live demo: everything resets every hour, so please don't enter real names or emails."));
+    assert.ok(page.includes("Live demo: the sample event resets every hour and other events are removed after a day, so please don't enter real names or emails."));
   }
   await app.close();
   app = await startDemo({ demo: false });
   const plain = await (await fetch(`${app.mainUrl}/`)).text();
   assert.equal(plain.includes('demo-banner'), false);
   assert.equal((await get(`${app.mainUrl}/demo/organizer`)).status, 404);
+});
+
+// Owner request 2026-12-24 (several events): visitors may create their own
+// events from /new; the hourly reset leaves them alone, and the cleanup
+// removes them a day after they were made.
+test('a visitor event survives the sample reset and is removed after a day', async () => {
+  app = await startDemo();
+  const form = await (await get(`${app.mainUrl}/new`)).text();
+  assert.match(form, /data-testid="create-event-form"/);
+  const created = await postForm(`${app.mainUrl}/events`, { name: 'Visitor Party', takingPart: 'no' });
+  assert.equal(created.status, 303);
+  const [reset, cleanup] = app.timers.intervals;
+  reset.fn();
+  assert.deepEqual(app.store.all('SELECT name FROM event ORDER BY name').map((row) => row.name), [DEMO_EVENT.name, 'Visitor Party']);
+  cleanup.fn();
+  assert.equal(app.store.get('SELECT COUNT(*) AS n FROM event').n, 2, 'too new to remove');
+  const old = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  app.store.run("UPDATE event SET created_at = ? WHERE name = 'Visitor Party'", old);
+  app.store.run('UPDATE event SET created_at = ? WHERE name = ?', old, DEMO_EVENT.name);
+  cleanup.fn();
+  assert.deepEqual(app.store.all('SELECT name FROM event').map((row) => row.name), [DEMO_EVENT.name], 'the sample event is never cleaned up');
 });

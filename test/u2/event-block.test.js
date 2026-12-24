@@ -114,12 +114,13 @@ test('after lock() every U2 change is refused as drawn and stores nothing (BR6.1
   assert.deepEqual({ event: blocks.event.getEvent(), questions: blocks.event.listQuestions() }, before);
 });
 
-test('createEvent refuses event-exists while an event exists (BR1.1)', async () => {
+// Owner request 2026-12-24: several events at once replace BR1.3's one
+// event (BR1.1).
+test('createEvent stores a second event while one exists', async () => {
   await withEvent();
   const outcome = tx(() => blocks.event.createEvent({ name: 'Second', takingPart: 'yes' }));
-  assert.equal(outcome.kind, 'not-allowed');
-  assert.equal(outcome.reason, 'event-exists');
-  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM event').n, 1);
+  assert.equal(outcome.kind, 'ok');
+  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM event').n, 2);
 });
 
 test('deleteEvent removes the questions then the event; a new event can be created (BR5.1, NFR8.2)', async () => {

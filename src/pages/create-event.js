@@ -1,6 +1,7 @@
 // S1 Create event (US1.1, WF2). Wording from refined mockups S1.
 import { html, layout, errorSummary, fieldError, fieldId, describedBy, textField, submitButton } from './render.js';
 import { MAX_QUESTIONS } from '../logic/questions.js';
+import { EVENTS_FULL_MESSAGE } from '../blocks/event.js';
 
 // Host feedback 2026-12-24: question rows on the create form. Three show at
 // first; the rest wait, hidden, behind "+ Add a question" (shown by
@@ -48,6 +49,7 @@ export function renderCreateEvent({ values = {}, errors = [] } = {}) {
 ${errorSummary(errors)}
 <form class="create-event-form" method="post" action="/events" novalidate data-testid="create-event-form">
 ${textField({ field: 'name', name: 'name', label: 'Event name', hint: 'Up to 60 characters', value: values.name, errors, testId: 'event-name-input' })}
+${textField({ field: 'eventDate', name: 'eventDate', label: 'Party date (optional)', hint: 'Guests see a countdown to it. The event is removed 30 days after this date.', value: values.eventDate, errors, testId: 'event-date-input', type: 'date' })}
 ${textField({ field: 'giftExpectations', name: 'giftExpectations', label: 'Gift expectations (optional)', hint: 'Up to 2,000 characters', value: values.giftExpectations, errors, testId: 'gift-expectations-input', multiline: true })}
 <fieldset class="take-part-choice">
 <legend>Will you take part in the draw yourself?</legend>
@@ -61,4 +63,12 @@ ${submitButton({ text: 'Create event', submittingText: 'Creating…', testId: 'c
 </div>
 </form>`;
   return layout({ title: 'Create your event', body });
+}
+
+// Owner request 2026-12-24: shown instead of the form at the event cap.
+export function renderEventsFull() {
+  const body = html`<h1>No room for a new event just now</h1>
+<p class="status-message status-info" data-testid="events-full">${EVENTS_FULL_MESSAGE}</p>
+<p>Old events are removed automatically, so space frees up over time.</p>`;
+  return layout({ title: 'No room for a new event', body });
 }
