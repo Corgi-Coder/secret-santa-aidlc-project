@@ -237,16 +237,18 @@ Steps are in `unit-test-instructions.md`, "By-hand check" (steps 1-13). They rep
 
 | # | Check | Date | Device(s) | Result |
 |---|-------|------|-----------|--------|
-| 1-2 | Fresh start line; host page with no event and Create an event | | | |
-| 3-4 | Restart lines; host page shows the organizer link | | | |
-| 5 | Warning and numbered list; Copy says "Copied" and pastes the link | | | |
-| 6 | A third guest joins: Who has joined, the list and the draw bar update within about 10 s; focus stays on that guest's Copy | | | |
-| 7 | A withdrawn guest's row goes within about 10 s | | | |
-| 8 | JavaScript off: every link shows and can be selected | | | |
-| 9 | Phone: `<Funnel address>/organizer` gives not-found | | | |
-| 10 | After the draw: the drawn bar, the list still there, no matches | | | |
-| 11 | Holiday theme on each page, nothing hard to read | | | |
-| 12 | 320 px wide and 200% zoom: rows and theme fit | | | |
+| 1-2 | Fresh start line; host page with no event and Create an event | 2026-12-23 | This computer (terminal, 127.0.0.1:8081) | Pass |
+| 3-4 | Restart lines; host page shows the organizer link | 2026-12-23 | This computer (terminal, 127.0.0.1:8081) | Pass |
+| 5 | Warning and numbered list; Copy says "Copied" and pastes the link | 2026-12-23 | Computer browser | Pass |
+| 6 | A third guest joins: Who has joined, the list and the draw bar update within about 10 s; focus stays on that guest's Copy | 2026-12-23 | Computer browser + incognito window | Pass |
+| 7 | A withdrawn guest's row goes within about 10 s | 2026-12-23 | Computer browser + incognito window | Pass |
+| 8 | JavaScript off: every link shows and can be selected | 2026-12-23 | Computer browser | Pass |
+| 9 | Phone: `<Funnel address>/organizer` gives not-found | 2026-12-23 | iPhone (Funnel) | Pass |
+| 10 | After the draw: the drawn bar, the list still there, no matches | 2026-12-23 | Computer browser, incognito window, iPhone (Funnel) | Pass |
+| 11 | Holiday theme on each page, nothing hard to read | 2026-12-23 | Computer browser, incognito window, iPhone (Funnel) | Pass |
+| 12 | 320 px wide and 200% zoom: rows and theme fit | 2026-12-23 | iPhone; computer browser at 200% zoom | Pass |
+
+All 12 checks passed. Keyboard-only use of the organizer page also passed. Recorded from the owner's answers in chat (messages e88a5e33 and 56e5cf0e); the owner reviewed in Claude Desktop, where this file is read-only.
 
 ### Final test run (revision 2)
 

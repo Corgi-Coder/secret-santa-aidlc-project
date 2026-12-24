@@ -92,7 +92,15 @@ From the mockup (C-07, S2):
 
 ## By-hand checks
 
-<!-- The owner fills this in: date, devices, results. -->
+| # | Check | Date | Device(s) | Result |
+|---|-------|------|-----------|--------|
+| 1-2 | Two people joined: "At least 3 people must join first", Start the draw greyed out | 2026-12-23 | Computer browser, incognito window, iPhone (Funnel) | Pass |
+| 3 | A third person joined: "3 people are in." | 2026-12-23 | Computer browser, incognito window, iPhone (Funnel) | Pass |
+| 4 | Start the draw opens the warning dialog; Escape returns focus to Start the draw | 2026-12-23 | Computer browser | Pass |
+| 5 | After the draw: "Everything is locked.", no matches on the organizer page, each guest's link shows only their own match | 2026-12-23 | Computer browser, incognito window, iPhone (Funnel) | Pass |
+| 6 | Short window and 200% zoom: the draw bar covers nothing; keyboard pass with the bar | 2026-12-23 | iPhone; computer browser at 200% zoom | Pass: phone width, 200% zoom and keyboard-only passed; a window under 480 px tall was not checked separately |
+
+Recorded from the owner's answers in chat (messages e88a5e33 and 56e5cf0e); the owner reviewed in Claude Desktop, where this file is read-only.
 
 ## How to try it by hand
 
