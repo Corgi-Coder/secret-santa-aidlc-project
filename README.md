@@ -79,9 +79,13 @@ flowchart LR
 
 ## Try the demo
 
+A live demo runs at <https://santa.tailbf83dd.ts.net>. How it is hosted, and how
+to check on it, update it or fix it, is in [docs/hosting.md](docs/hosting.md).
+
 Demo mode runs a sample event with five made-up guests, so you can try both
 sides without setting anything up. The sample event resets every hour, and
-visitors can create their own events, which are removed after a day.
+visitors can create their own events, which are removed after a day. To run
+it yourself:
 
 ```sh
 SANTA_DEMO=on SANTA_BASE_URL=http://127.0.0.1:8080 npm start
