@@ -21,6 +21,7 @@ import { startupLines } from './logic/startup.js';
 import { renderFault, TOO_LARGE_PAGE } from './pages/fault.js';
 import { NOT_FOUND_JSON, INVALID_JSON } from './pages/organizer-saves.js';
 import { renderRemoved } from './pages/removed.js';
+import { createDemo, withDemoBanner } from './demo.js';
 
 const BODY_LIMIT_BYTES = 64 * 1024; // NFR9.2
 const HEADERS_TIMEOUT_MS = 5000; // security-design.md: slow connections
@@ -132,13 +133,15 @@ function createLeftoverSlot({ random, now }) {
   };
 }
 
-export function createApp({ settings, store, random = createSecureRandom(), log, now = () => new Date().toISOString() }) {
+export function createApp({ settings, store, random = createSecureRandom(), log, now = () => new Date().toISOString(), timers = globalThis }) {
   const access = createAccessBlock({ store, random, now });
   const event = createEventBlock({ store, random, now });
   const guests = createGuestsBlock({ store, random, now, event, access });
   const draw = createDrawBlock({ store, random, now, event, guests, computeMatches });
   const leftovers = createLeftoverSlot({ random, now });
-  const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers });
+  // Owner request 2026-12-24: the public demo, only with SANTA_DEMO=on.
+  const demo = settings.demo ? createDemo({ store, event, guests, draw, access }, timers) : null;
+  const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers, demo });
   const staticCache = new Map(); // served from memory after the first read
 
   const mainServer = http.createServer();
@@ -280,7 +283,8 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
       headers.Connection = 'close';
     }
     res.writeHead(response.status, headers);
-    res.end(response.json !== undefined ? JSON.stringify(response.json) : (response.html ?? response.file ?? ''));
+    const page = response.html !== undefined && demo ? withDemoBanner(response.html) : response.html;
+    res.end(response.json !== undefined ? JSON.stringify(response.json) : (page ?? response.file ?? ''));
   }
 
   function staticFile(path) {
@@ -408,11 +412,13 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
       if (!compacted.ok) {
         log.notice('start-compact-failed', { step: compacted.step, error: compacted.error?.code ?? compacted.error?.constructor?.name });
       }
+      demo?.start(); // seeded before the first visitor can arrive
       const mainUrl = await listen(mainServer, settings.port, 'SANTA_PORT');
       const hostUrl = await listen(hostServer, settings.hostPort, 'SANTA_HOST_PORT');
       return { mainUrl, hostUrl };
     },
     async close() {
+      demo?.stop();
       await Promise.all([close(mainServer), close(hostServer)]);
     },
     // U5 BR3.1, observability-design.md: for the start-up lines.
