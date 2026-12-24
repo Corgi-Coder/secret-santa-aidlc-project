@@ -48,6 +48,8 @@ export function html(strings, ...values) {
 // (pages built once at start pass `today: null`, so it never goes stale),
 // and the snowman mascot, which site.js makes wave when someone joins. Both
 // are decoration: the mascot is hidden from screen readers.
+// Owner request 2026-12-24: one hidden, drawn elf that site.js moves onto a
+// striped edge now and then; decoration, hidden from screen readers.
 export function layout({ title, eventName, body, mainClass, today = new Date() }) {
   const mainClasses = ['page-main', mainClass].filter(Boolean).join(' ');
   const countdown = christmasCountdown(today);
@@ -70,6 +72,21 @@ ${countdown ? html`<p class="countdown" data-testid="countdown"><span aria-hidde
 <main id="main" class="${mainClasses}" tabindex="-1">
 ${body}
 </main>
+<div class="elf-window" aria-hidden="true" data-testid="elf" hidden><svg class="elf" viewBox="0 -6 48 50" focusable="false">
+<path class="elf-ear" d="M15 30 L5 23 L15 36 Z"/>
+<path class="elf-ear" d="M33 30 L43 23 L33 36 Z"/>
+<circle class="elf-face" cx="24" cy="32" r="10"/>
+<path class="elf-hat" d="M12 25 C14 14 22 6 34 4 C30 10 34 18 36 25 Z"/>
+<rect class="elf-band" x="11" y="22" width="26" height="5" rx="2.5"/>
+<circle class="elf-pompom" cx="35" cy="4" r="3.5"/>
+<circle class="elf-eye" cx="20" cy="31" r="1.6"/>
+<circle class="elf-eye" cx="28" cy="31" r="1.6"/>
+<circle class="elf-cheek" cx="17" cy="35" r="2"/>
+<circle class="elf-cheek" cx="31" cy="35" r="2"/>
+<path class="elf-smile" d="M20.5 36.5 Q24 39.5 27.5 36.5"/>
+<ellipse class="elf-hand" cx="11" cy="41.5" rx="4.5" ry="3.5"/>
+<ellipse class="elf-hand" cx="37" cy="41.5" rx="4.5" ry="3.5"/>
+</svg></div>
 <div class="mascot" aria-hidden="true" data-testid="mascot"><span class="mascot-bubble">Ho ho ho! Someone new joined!</span><span class="mascot-snowman">⛄</span></div>
 </body>
 </html>

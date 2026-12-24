@@ -802,6 +802,61 @@ export function startEntry(doc, net) {
   wireWithdraw(doc);
 }
 
+// ---- Peeking elves (owner request 2026-12-24) ------------------------------
+
+export const ELF_MIN_MS = 15000;
+export const ELF_MAX_MS = 30000;
+export const ELF_PEEK_MS = 2600; // matches the elf-peek animation in site.css
+const ELF_TOP_GAP = 64; // keeps clear of the header and countdown band
+const ELF_BOTTOM_GAP = 24;
+const ELF_MIN_WIDTH = 120;
+
+// A wait of 15 to 30 seconds from `random` (0 <= random() < 1).
+export function elfDelay(random) {
+  return ELF_MIN_MS + Math.floor(random() * (ELF_MAX_MS - ELF_MIN_MS));
+}
+
+// The striped edges whose top is on screen: the page's sections, or on a page
+// with none (the create form) its question rows. Hidden rows have no size.
+export function elfSpots(doc, viewportHeight) {
+  const sections = [...doc.querySelectorAll('.page-section')];
+  const candidates = sections.length > 0 ? sections : [...doc.querySelectorAll('.question-row')];
+  return candidates.filter((el) => {
+    const rect = el.getBoundingClientRect();
+    return !el.hidden && rect.width >= ELF_MIN_WIDTH && rect.top >= ELF_TOP_GAP && rect.top <= viewportHeight - ELF_BOTTOM_GAP;
+  });
+}
+
+// After each wait the elf moves onto a random edge on screen, peeks for
+// ELF_PEEK_MS, then hides and waits again. A turn with no edge on screen, or
+// with the tab hidden, is skipped. Nothing runs under reduced motion.
+// options: { clock, random, reducedMotion, pageHidden, viewportHeight }.
+export function wireElves(doc, { clock, random, reducedMotion, pageHidden, viewportHeight }) {
+  const elf = byTestId(doc, 'elf');
+  if (!elf || reducedMotion()) {
+    return;
+  }
+  const wait = () => clock.setTimeout(peek, elfDelay(random));
+  function peek() {
+    const spots = pageHidden() ? [] : elfSpots(doc, viewportHeight());
+    if (spots.length === 0) {
+      wait();
+      return;
+    }
+    const spot = spots[Math.floor(random() * spots.length)];
+    spot.appendChild(elf);
+    elf.style.left = `${8 + Math.floor(random() * 73)}%`;
+    elf.hidden = false;
+    elf.setAttribute('data-peeking', 'true');
+    clock.setTimeout(() => {
+      elf.hidden = true;
+      elf.removeAttribute('data-peeking');
+      wait();
+    }, ELF_PEEK_MS);
+  }
+  wait();
+}
+
 // ---- Create event, S1 (host feedback 2026-12-24) ---------------------------
 
 // "+ Add a question" shows while rows are hidden; each click reveals the next
@@ -848,6 +903,13 @@ export function start(doc, nav, win) {
     clock,
     reducedMotion: () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
     audio: { play: () => playJingle(win.AudioContext ?? win.webkitAudioContext) }
+  });
+  wireElves(doc, {
+    clock,
+    random: Math.random,
+    reducedMotion: () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+    pageHidden: () => doc.visibilityState === 'hidden',
+    viewportHeight: () => win.innerHeight
   });
   win.addEventListener('pageshow', (event) => {
     if (event.persisted) {
