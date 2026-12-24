@@ -12,6 +12,7 @@ export function renderFault({ requestId }) {
 
 export const TOO_LARGE_PAGE = layout({
   title: 'Too much was sent',
+  today: null, // built once at start: no countdown to go stale
   body: html`<h1>Error: Too much text was sent, so nothing was saved.</h1>
 <p>Go back, shorten what you typed and try again.</p>`
 });

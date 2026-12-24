@@ -142,10 +142,10 @@ test('Who has joined, "Lost a link?" and the draw bar carry data-live-part; the 
   const state = (page) => page.match(/<section class="draw-bar"[^>]*data-draw-state="([^"]+)"/)?.[1];
   let page = await s2();
   assert.equal((page.match(/data-live-part="/g) ?? []).length, 3, 'three parts');
-  assert.match(page, /<div class="who-joined" data-live-part="who-joined">\s*<h2 id="who-joined-heading"/);
+  assert.match(page, /<div class="who-joined" data-live-part="who-joined" data-joined-count="\d+">\s*<h2 id="who-joined-heading"/);
   assert.match(page, /<section class="page-section" aria-labelledby="lost-link-heading" data-testid="lost-link-section" data-live-part="lost-link">/);
   assert.match(page, /<section class="draw-bar" aria-label="Draw" data-testid="draw-bar" data-live-part="draw-bar" data-draw-state="too-few">/);
-  const whoPart = page.match(/<div class="who-joined" data-live-part="who-joined">[\s\S]*?<\/div>/)[0];
+  const whoPart = page.match(/<div class="who-joined" data-live-part="who-joined" data-joined-count="\d+">[\s\S]*?<\/div>/)[0];
   assert.ok(!whoPart.includes('take-part'), 'the take-part choice is outside the live part');
   await joinFour();
   page = await s2();
