@@ -862,6 +862,25 @@ body::after {
   content: " \2728" / "";
 }
 
+/* Owner request 2026-12-24: the public demo's banner and start page */
+.demo-banner {
+  background: var(--color-gold);
+  color: #1a1a1a;
+  padding: 0.6rem 1rem;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.demo-banner a {
+  color: #1a1a1a;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.demo-steps li {
+  margin-bottom: 0.75rem;
+}
+
 /* Owner request 2026-12-24: an elf peeks over a section's striped top edge.
    The window sits on the edge and clips the elf, so it rises from behind
    the stripe; its hands grip the stripe. Decoration only. */

@@ -81,5 +81,10 @@ export function loadSettings(env, cwd = process.cwd()) {
   if (hostPort === port) {
     throw new SettingsError(`SANTA_HOST_PORT must differ from SANTA_PORT (both are ${port}).`); // ADR-004
   }
-  return { baseUrl, host, port, hostPort, ...storage };
+  // Owner request 2026-12-24: the public demo (src/demo.js).
+  const demoSetting = read(env, 'SANTA_DEMO', 'off');
+  if (demoSetting !== 'on' && demoSetting !== 'off') {
+    throw new SettingsError(`SANTA_DEMO must be "on" or "off" (got "${demoSetting}").`);
+  }
+  return { baseUrl, host, port, hostPort, demo: demoSetting === 'on', ...storage };
 }

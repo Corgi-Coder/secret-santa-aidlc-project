@@ -19,6 +19,7 @@
 // secret again inside it, so a withdrawal that committed meanwhile is seen
 // (NFR10.4).
 import { renderCreateEvent } from './create-event.js';
+import { renderDemoHome } from '../demo.js';
 import { renderOrganizer } from './organizer.js';
 import { renderEventPage } from './event-page.js';
 import { renderJoinClosed } from './join-closed.js';
@@ -65,7 +66,7 @@ function joinValues(form, questions) {
   return { values, input: { name: values.name, email: values.email, answers } };
 }
 
-export function createRoutes({ settings, store, event, guests, draw, access, log, leftovers }) {
+export function createRoutes({ settings, store, event, guests, draw, access, log, leftovers, demo = null }) {
   const link = (path) => `${settings.baseUrl}${path}`; // BR2.4
   const nameCollator = createNameCollator(); // made once (performance-design.md)
   const saves = createOrganizerSaves({ store, event, guests, access });
@@ -169,7 +170,25 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
     return page(status, renderEventPage({ event: current, questions, values, errors, joinedCount, full: joinedCount >= MAX_GUESTS }));
   };
 
+  // Owner request 2026-12-24: in demo mode the start page explains the demo,
+  // and /demo/ links lead to the current secrets (src/demo.js).
+  const demoRoutes = demo
+    ? [
+        {
+          method: 'GET',
+          pattern: [],
+          handle: () => (event.getEvent() ? page(200, renderDemoHome()) : page(200, renderCreateEvent()))
+        },
+        ...['organizer', 'join', 'guest'].map((which) => ({
+          method: 'GET',
+          pattern: ['demo', which],
+          handle: () => redirect(demo.linkFor(which))
+        }))
+      ]
+    : [];
+
   return [
+    ...demoRoutes,
     {
       // W1, BR1.1: S8 while an event exists, otherwise S1.
       method: 'GET',
