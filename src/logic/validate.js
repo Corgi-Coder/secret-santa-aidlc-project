@@ -26,7 +26,9 @@ export const MESSAGES = {
   // U2 autosave refusals (BR1.2, BR2.1, BR2.2): the stored value is kept.
   giftExpectationsNotSaved: 'Not saved: gift expectations can be up to 2,000 characters.',
   questionEmpty: 'Not saved: a question needs some wording.',
-  questionLong: 'Not saved: questions can be up to 200 characters.'
+  questionLong: 'Not saved: questions can be up to 200 characters.',
+  // Host feedback 2026-12-24: questions typed on the create-event form.
+  newQuestionLong: 'Error: Questions can be up to 200 characters.'
 };
 
 // Anything that is not a string is treated as empty text (NFR3).
@@ -66,6 +68,27 @@ export function validateEventInput({ name, giftExpectations, takingPart }) {
   if (takingPart !== 'yes' && takingPart !== 'no') {
     errors.push({ field: 'takingPart', message: MESSAGES.takingPartMissing }); // BR1.3
   }
+  return outcome(errors, value);
+}
+
+// Host feedback 2026-12-24: the create-event form's question rows, in row
+// order. Blank rows are skipped; "optional" makes a question optional and
+// anything else keeps it required, as on the organizer page. A refusal names
+// its row as the field `question-<row number>`.
+export function validateNewQuestions(rows = []) {
+  const errors = [];
+  const value = [];
+  (rows ?? []).forEach((row, index) => {
+    const text = trimmed(row?.text);
+    if (text === '') {
+      return;
+    }
+    if (countChars(text) > QUESTION_MAX) {
+      errors.push({ field: `question-${index + 1}`, message: MESSAGES.newQuestionLong });
+      return;
+    }
+    value.push({ text, required: row.required !== 'optional' });
+  });
   return outcome(errors, value);
 }
 

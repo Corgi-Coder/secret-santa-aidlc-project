@@ -462,6 +462,24 @@ button:disabled {
   grid-column: 2 / -1;
 }
 
+/* Host feedback 2026-12-24: question rows on the create-event form */
+.new-questions .question-list {
+  margin-top: 0.5rem;
+}
+
+.new-question-row {
+  grid-template-columns: 2rem 1fr auto;
+}
+
+.new-question-row > label {
+  justify-self: end;
+}
+
+.new-question-row .field-error {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+
 /* Owner 2026-12-23: the number is a small winter-blue badge */
 .question-number {
   justify-self: end;
@@ -601,11 +619,13 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .question-number {
+  .question-number,
+  .new-question-row > label {
     justify-self: start;
   }
 
-  .question-row .save-status {
+  .question-row .save-status,
+  .new-question-row .field-error {
     grid-column: 1;
   }
 }

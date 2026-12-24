@@ -1,5 +1,42 @@
 // S1 Create event (US1.1, WF2). Wording from refined mockups S1.
-import { html, layout, errorSummary, fieldError, fieldId, textField, submitButton } from './render.js';
+import { html, layout, errorSummary, fieldError, fieldId, describedBy, textField, submitButton } from './render.js';
+import { MAX_QUESTIONS } from '../logic/questions.js';
+
+// Host feedback 2026-12-24: question rows on the create form. Three show at
+// first; the rest wait, hidden, behind "+ Add a question" (shown by
+// public/site.js). A refused form shows every row up to the last typed one.
+const FIRST_ROWS = 3;
+
+function questionRow(number, values, errors, shown) {
+  const field = `question-${number}`;
+  const invalid = errors.some((item) => item.field === field);
+  const described = describedBy(errors, field, null);
+  const optional = values[`required-${number}`] === 'optional';
+  return html`<li class="question-row new-question-row" data-new-question-row data-testid="new-question-row"${shown ? '' : html` hidden`}>
+<label for="${fieldId(field)}"><span class="question-number" aria-hidden="true">${number}</span><span class="visually-hidden">Question ${number}</span></label>
+<input type="text" class="question-text" id="${fieldId(field)}" name="${field}" value="${values[field] ?? ''}" autocomplete="off"${described ? html` aria-describedby="${described}"` : ''}${invalid ? html` aria-invalid="true"` : ''} data-testid="new-question-text">
+<label class="visually-hidden" for="${fieldId(`required-${number}`)}">Question ${number}: required or optional</label>
+<select class="question-required" id="${fieldId(`required-${number}`)}" name="required-${number}" data-testid="new-question-required">
+<option value="required"${optional ? '' : html` selected`}>Required</option>
+<option value="optional"${optional ? html` selected` : ''}>Optional</option>
+</select>
+${fieldError(errors, field)}
+</li>`;
+}
+
+function questionRows(values, errors) {
+  const typed = Array.from({ length: MAX_QUESTIONS }, (_, index) => index + 1)
+    .filter((number) => typeof values[`question-${number}`] === 'string' && values[`question-${number}`].trim() !== '');
+  const showing = Math.max(FIRST_ROWS, ...typed);
+  return html`<fieldset class="new-questions">
+<legend>Questions for guests (optional)</legend>
+<p class="field-hint">Guests answer these when they join. You can also add or change questions later on the organizer page.</p>
+<ol class="question-list" data-testid="new-question-list">
+${Array.from({ length: MAX_QUESTIONS }, (_, index) => questionRow(index + 1, values, errors, index < showing))}
+</ol>
+<button type="button" class="button-secondary" data-testid="new-question-add" hidden>+ Add a question</button>
+</fieldset>`;
+}
 
 // `values` holds exactly what was typed, so a refused form keeps it (BR5.3).
 export function renderCreateEvent({ values = {}, errors = [] } = {}) {
@@ -18,6 +55,7 @@ ${choice('yes', "Yes, I'll join like a guest", 'take-part-yes', fieldId('takingP
 ${choice('no', "No, I'm only organizing", 'take-part-no', `${fieldId('takingPart')}-no`)}
 ${fieldError(errors, 'takingPart')}
 </fieldset>
+${questionRows(values, errors)}
 <div class="form-actions">
 ${submitButton({ text: 'Create event', submittingText: 'Creating…', testId: 'create-event-button' })}
 </div>

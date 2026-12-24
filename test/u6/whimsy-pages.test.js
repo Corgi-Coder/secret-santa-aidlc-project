@@ -1,6 +1,7 @@
 // The whimsical touches in the served pages (owner request 2026-12-23): the
 // countdown band, the snowman mascot, Santa code names before the draw, the
 // joined count the mascot watches and the wrapped gift on S6.
+import { escapeHtml } from '../../src/pages/render.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestApp, createEventVia, joinAs, guestIds, organizerHtml, postDraw, secretOf } from '../u5/helpers.js';
@@ -32,7 +33,7 @@ test('the served pages follow today\'s countdown', async () => {
     const expected = christmasCountdown(new Date());
     assert.equal(text.includes('data-testid="countdown"'), expected !== null);
     if (expected) {
-      assert.ok(text.includes(expected));
+      assert.ok(text.includes(escapeHtml(expected))); // "it's" on Christmas Eve is escaped
     }
   } finally {
     await app.close();

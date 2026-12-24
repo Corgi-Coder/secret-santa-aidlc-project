@@ -802,6 +802,29 @@ export function startEntry(doc, net) {
   wireWithdraw(doc);
 }
 
+// ---- Create event, S1 (host feedback 2026-12-24) ---------------------------
+
+// "+ Add a question" shows while rows are hidden; each click reveals the next
+// row and moves focus into it. Without scripts the first rows still work.
+export function wireNewQuestions(doc) {
+  const list = byTestId(doc, 'new-question-list');
+  const add = byTestId(doc, 'new-question-add');
+  if (!list || !add) {
+    return;
+  }
+  const hiddenRows = () => [...list.querySelectorAll('[data-new-question-row]')].filter((row) => row.hidden);
+  add.hidden = hiddenRows().length === 0;
+  add.addEventListener('click', () => {
+    const [next] = hiddenRows();
+    if (!next) {
+      return;
+    }
+    next.hidden = false;
+    next.querySelector('input')?.focus();
+    add.hidden = hiddenRows().length === 0;
+  });
+}
+
 export function start(doc, nav, win) {
   // U5 revision 2, R-04: the live parts' server HTML, before any wiring.
   const liveBaseline = takeLiveBaseline(doc);
@@ -811,6 +834,7 @@ export function start(doc, nav, win) {
   };
   startOrganizer(doc, net);
   startEntry(doc, net);
+  wireNewQuestions(doc);
   focusErrorSummary(doc);
   for (const form of doc.querySelectorAll('form')) {
     form.addEventListener('submit', handleSubmit);
