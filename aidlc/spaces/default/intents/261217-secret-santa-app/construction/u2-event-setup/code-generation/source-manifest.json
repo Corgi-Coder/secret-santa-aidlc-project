@@ -1,0 +1,20 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-event-setup",
+  "version": 1,
+  "writes": [
+    { "path": "package.json" },
+    { "path": "src/server.js" },
+    { "path": "src/store.js" },
+    { "path": "src/log.js" },
+    { "path": "src/backup-clean.js" },
+    { "path": "src/blocks/" },
+    { "path": "src/logic/" },
+    { "path": "src/pages/" },
+    { "path": "public/site.js" },
+    { "path": "public/site.css" },
+    { "path": "test/u2/" },
+    { "path": "test/u1/create-event.test.js" },
+    { "path": "test/u1/draw.test.js" }
+  ]
+}

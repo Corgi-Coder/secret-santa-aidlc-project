@@ -1,0 +1,16 @@
+{
+  "stage": "functional-design",
+  "unit": "u4-draw-rules",
+  "upstream_ids": ["AC4.1.1","AC4.1.2","AC4.2.1","AC4.2.2","AC4.2.3","AC4.4.1","AC4.4.2","AC4.5.1","AC4.5.2"],
+  "coverage": [
+    { "id": "AC4.1.1", "status": "OK", "target": "BR1.1, BR4.1" },
+    { "id": "AC4.1.2", "status": "OK", "target": "BR1.1" },
+    { "id": "AC4.2.1", "status": "OK", "target": "BR2.1, BR2.2, BR2.3" },
+    { "id": "AC4.2.2", "status": "OK", "target": "BR2.1" },
+    { "id": "AC4.2.3", "status": "OK", "target": "BR2.1" },
+    { "id": "AC4.4.1", "status": "OK", "target": "BR3.1" },
+    { "id": "AC4.4.2", "status": "OK", "target": "BR3.3" },
+    { "id": "AC4.5.1", "status": "OK", "target": "BR3.1" },
+    { "id": "AC4.5.2", "status": "OK", "target": "BR3.2" }
+  ]
+}

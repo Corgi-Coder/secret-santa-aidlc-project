@@ -1,0 +1,624 @@
+/* Secret Santa: refined-mockups palette and layout (design-system-mapping.md).
+   One column, relative units, visible focus, long words wrap (NFR4, NFR5).
+   U5 revision 2, BR6.1: the holiday theme. Deep red and pine green accents,
+   a candy-stripe band drawn as a background layer on the header and cards,
+   and marks before headings that screen readers skip. CSS only: nothing is
+   loaded from outside and nothing moves (NFR4.2). */
+
+:root {
+  --color-snow: #f3f7f4; /* BR6.1: pale green-grey page tint */
+  --color-bg: var(--color-snow);
+  --color-surface: #ffffff;
+  --color-stripe-light: #ffffff; /* BR6.1: the stripe's white */
+  --color-text: #2b2b2b;
+  --color-text-muted: #5a5a5a;
+  --color-red: #a4161a;
+  --color-green: #1b5e3a;
+  --color-on-red: #ffffff;
+  --color-border: #8a8a8a;
+  --color-disabled-text: #6b6b6b;
+  --color-disabled-bg: #ededed;
+  --radius: 6px;
+  --content-width: 720px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere; /* BR5.1: long typed words wrap */
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  margin: 0 0 1rem;
+  color: var(--color-red); /* BR6.1 */
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--color-green); /* BR6.1 */
+}
+
+/* BR6.1, NFR4.1: a gift before h1 and a snowflake before section headings,
+   with empty alternative text so screen readers skip them. */
+h1::before {
+  content: "\1F381" / "";
+  color: var(--color-green);
+  margin-right: 0.4em;
+}
+
+.page-section > h2::before,
+.who-joined > h2::before {
+  content: "\2744" / "";
+  color: var(--color-green);
+  margin-right: 0.4em;
+}
+
+a {
+  color: var(--color-green);
+}
+
+/* BR5.6: a visible focus on every control */
+:focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--color-surface);
+  color: var(--color-green);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* BR6.1, R-01: the candy stripe is a 6 px background layer along the top,
+   in front of the element's own color, so rounded corners and borders stay;
+   padding-top grows by 6 px to make room for it. */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  padding-top: calc(0.75rem + 6px);
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-red);
+  color: var(--color-on-red);
+  font-weight: bold;
+}
+
+.page-main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.page-main:focus {
+  outline: none;
+}
+
+.page-section {
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-surface);
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem 1rem;
+  padding-top: calc(0.5rem + 6px);
+  margin-bottom: 1.5rem;
+}
+
+.form-field,
+.copy-link {
+  margin-bottom: 1.25rem;
+}
+
+label,
+legend {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
+
+input[type='text'],
+input[type='email'],
+textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[readonly] {
+  background: var(--color-bg);
+}
+
+.field-hint {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.field-error {
+  margin: 0.25rem 0 0;
+  color: var(--color-red);
+  font-weight: bold;
+}
+
+.form-field-error input,
+.form-field-error textarea {
+  border-color: var(--color-red);
+}
+
+.take-part-choice {
+  border: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.radio-option input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+}
+
+.radio-option label {
+  font-weight: normal;
+  margin: 0;
+}
+
+.error-summary {
+  border: 3px solid var(--color-red);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.error-summary a {
+  color: var(--color-red);
+  font-weight: bold;
+}
+
+.error-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.status-message {
+  border-left: 4px solid var(--color-green);
+  background: var(--color-surface);
+  padding: 0.5rem 1rem;
+}
+
+.status-error {
+  border-left-color: var(--color-red);
+  color: var(--color-red);
+  font-weight: bold;
+}
+
+.copy-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-link-row input {
+  flex: 1 1 16rem;
+}
+
+.copy-status {
+  color: var(--color-green);
+  font-weight: bold;
+}
+
+.button-primary,
+.button-secondary {
+  display: inline-block;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-primary {
+  border: 2px solid var(--color-red);
+  background: var(--color-red);
+  color: var(--color-on-red);
+}
+
+.button-secondary {
+  border: 2px solid var(--color-green);
+  background: var(--color-surface);
+  color: var(--color-green);
+}
+
+button:disabled {
+  border-color: var(--color-disabled-bg);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+}
+
+/* C-07 Draw bar (U4 BR4.1, NFR5.1): text left, button right. Static by
+   default and in short windows (under 480 px tall, which 200% zoom on a
+   laptop window also is), so it sits at the end of the page. */
+.draw-bar {
+  position: static;
+  margin-top: 1.5rem;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.15);
+  padding: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.draw-status {
+  margin: 0;
+  font-weight: bold;
+}
+
+/* U4 BR2.2: the warning line in "Start the draw?" */
+.draw-missing-answers {
+  font-weight: bold;
+}
+
+/* U4 BR4.1, NFR5.1: fixed to the bottom only in windows at least 480 px
+   tall. <main> gets bottom padding above the bar's height (even stacked),
+   and the page scroll padding keeps a focused item clear of it (WCAG 2.4.11). */
+@media (min-height: 480px) {
+  .draw-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    margin-top: 0;
+    border-radius: 0;
+  }
+
+  .page-main--draw-bar {
+    padding-bottom: 8rem;
+  }
+
+  html:has(.page-main--draw-bar) {
+    scroll-padding-bottom: 8rem;
+  }
+}
+
+.entry-details dt,
+.match-answers dt {
+  font-weight: bold;
+  margin-top: 0.75rem;
+}
+
+.entry-details dd,
+.match-answers dd {
+  margin: 0.25rem 0 0 1rem;
+  white-space: pre-wrap; /* typed line breaks stay, text still wraps */
+}
+
+.keep-secret {
+  margin-top: 1.5rem;
+  font-size: 1.25rem;
+  color: var(--color-red);
+}
+
+/* ---- U2 organizer page (refined mockups S2, C-01, C-03, C-04, C-08) ---- */
+
+/* The hidden attribute always wins over a component's display */
+[hidden] {
+  display: none !important;
+}
+
+/* Read by screen readers, not shown (C-03 per-row labels) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.joined-names {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.take-part-status {
+  margin: 0.25rem 0 0;
+}
+
+/* BR6.3: the save status, with an icon so colour is never the only signal */
+.save-status {
+  font-weight: bold;
+}
+
+.save-status[data-state='saving'] {
+  color: var(--color-text-muted);
+}
+
+.save-status[data-state='saved'] {
+  color: var(--color-green);
+}
+
+.save-status[data-state='error'] {
+  color: var(--color-red);
+}
+
+.save-status[data-state='error']::before,
+.needs-answer::before {
+  content: '⚠ ';
+}
+
+.save-line {
+  margin: 0.25rem 0 0;
+  min-height: 1.5rem;
+}
+
+.needs-answer {
+  color: var(--color-red);
+  font-weight: bold;
+  margin-left: 0.5rem;
+}
+
+/* C-03: number, question, Required/Optional, Delete, then the status */
+.question-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.question-row {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  /* BR6.1: each row is a card with the candy stripe */
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+  padding-top: calc(0.5rem + 6px);
+}
+
+.question-row .save-status {
+  grid-column: 2 / -1;
+}
+
+.question-number {
+  font-weight: bold;
+  text-align: right;
+}
+
+.question-required {
+  min-height: 2.75rem;
+  font: inherit;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: 0 0.5rem;
+}
+
+.question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.question-count {
+  color: var(--color-text-muted);
+  margin-left: auto;
+}
+
+.question-limit {
+  margin: 0;
+  font-weight: bold;
+}
+
+/* Text typed by the organizer, shown read-only once the draw has started */
+.typed-text {
+  white-space: pre-wrap;
+}
+
+.after-party-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* C-04 Confirm dialog */
+.confirm-dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  border: 0;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  padding-top: calc(1.5rem + 6px);
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-surface);
+  color: var(--color-text);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.confirm-dialog h2 {
+  margin-top: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* ---- U5 "Lost a link?" and the hosting-computer page (C-02, NFR5.1) ---- */
+
+/* Revision 2 (Q5): the warning, then a numbered list of guest cards styled
+   like "Questions for guests". Each row stacks its "name (email)" line over
+   the C-02 copy field, which already fits 320 px. */
+.lost-link-warning {
+  font-weight: bold;
+  color: var(--color-red);
+  margin: 0 0 0.75rem;
+}
+
+/* BR1.1, Q5: numbered like the question rows; the number is its own column,
+   the ol's own markers are off because the rows are cards. */
+.question-row.guest-link-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+}
+
+.guest-link-row > .guest-link-name,
+.guest-link-row > .copy-link {
+  grid-column: 2;
+}
+
+.guest-link-name {
+  margin: 0 0 0.25rem;
+  font-weight: bold;
+}
+
+.guest-link-row .copy-link {
+  margin-bottom: 0;
+}
+
+.host-organizer-link summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: var(--color-green);
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+}
+
+/* ---- U3 S5 My entry and S3 (refined mockups S3, S5, S7b, C-04) ---- */
+
+/* NFR5.1: long typed values wrap inside their fields at 320 px */
+.entry-form input,
+.entry-form textarea {
+  overflow-wrap: anywhere;
+}
+
+/* S5 status lines reuse .save-line and .save-status (U2); S3's count line */
+.joined-count {
+  font-weight: bold;
+}
+
+/* Small phones (under 480 px): each question row becomes one column */
+@media (max-width: 479px) {
+  .question-row {
+    grid-template-columns: 1fr;
+  }
+
+  .question-number {
+    text-align: left;
+  }
+
+  .question-row .save-status {
+    grid-column: 1;
+  }
+}
+
+/* Phones (320-767 px): full width, buttons full width */
+@media (max-width: 767px) {
+  .form-actions {
+    display: block;
+  }
+
+  .button-primary {
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+
+  .copy-link-row .copy-button {
+    width: 100%;
+  }
+
+  /* U4 C-07, A11b: the bar's text above a full-width button */
+  .draw-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .draw-bar .button-primary {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* Desktop (1024 px and up): labels beside fields on the join form */
+@media (min-width: 1024px) {
+  .join-form .form-field {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    column-gap: 1rem;
+  }
+
+  .join-form .form-field > :not(label) {
+    grid-column: 2;
+  }
+}

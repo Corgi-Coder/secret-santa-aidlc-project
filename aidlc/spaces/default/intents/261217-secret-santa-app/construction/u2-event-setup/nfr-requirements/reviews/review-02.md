@@ -1,0 +1,36 @@
+## Review
+### Verdict
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-22
+**Iteration:** 2
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR8.1 (and tech-stack-decisions.md > TS3 "VACUUM after the event is deleted") | U1 opens the store with `journal_mode=WAL` (U1 reliability-design.md). In WAL mode the deleted rows and the `VACUUM` rewrite are first written to the `-wal` file, and the old pages stay readable there until a checkpoint truncates it. NFR8.1 claims "no guest data in the database file" and checks only "a raw read of the database file", so the requirement can pass while names and emails remain in the `-wal` file beside it. The requirement is also silent on when `VACUUM` runs: it cannot run inside the delete transaction, so it needs a stated order after the commit, and a failure of it needs a stated outcome. | Say that after the delete commits the app runs a full WAL checkpoint (truncate) as well as the compaction, and that the check reads the database file and its `-wal` file (and `-shm`). Name the order (commit, then compact and checkpoint, then backup removal), and what happens if compaction fails (the event stays deleted, one error-log line, no personal data). Update the NFR6.2 timing test to include these steps. | Resolved (reviewer) |
+| R-02 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR8.1 check | The test looks only for "test names or emails". Answers, expectations, question wording and link secrets are also deleted data. | Widen the test to seed and search for an answer, the expectations text and a personal secret as well. | Resolved (reviewer) |
+| R-03 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > intro and NFR2.3 | The intro says the cross-site post check, CSP headers and 64 KB limit are "carried forward" from U1, but U1's security-requirements.md has no cross-site rule (and the contract summary has none), and U2 lists no requirement that the new pages (S8, the delete confirmation, `/deleted`) send the U1 CSP and `nosniff` headers or that the 64 KB limit covers JSON saves. | Either add requirements that U2's new pages and JSON saves meet U1's CSP, `nosniff` and 64 KB rules, or state that these are covered by U1's tests on every page. Reword NFR2.3 as U2's own requirement instead of "U1's rule extended". | Resolved (reviewer) |
+| R-04 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR3.1 / `/deleted` page | `/deleted` has no secret, so anyone who can reach the app can open it, and it prints file names read from the file system. NFR3.1's list of escaped pages omits it, and no requirement says who may see the names. The names match `santa-YYYYMMDD-HHMMSS`, so the leak is small. | Add `/deleted` to the NFR3.1 escaping test, and record that only pattern-matching names are ever shown (or that the page is shown only once, right after the delete). | Resolved (reviewer) |
+| R-05 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR8.1 vs U1 reliability-design.md "Deletion (Q2)" | U1 says delete-event removes every file in `SANTA_BACKUP_DIR`. U2 removes only files matching the `santa-*` pattern (BR5.1). A backup the owner renamed would survive a deleted event, with no note anywhere. | Note this narrowing as a deliberate choice and ask that the delete confirmation text or runbook say the owner must remove renamed copies by hand. | Resolved (reviewer) |
+| R-06 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR9.1 | U1 counts limits in code points after trimming; U2's NFR9.1 does not repeat this, so 200 versus 2,000 could be tested in UTF-16 units. | Add "counted as Unicode code points after trimming" to NFR9.1. | Resolved (reviewer) |
+| R-07 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/reliability-requirements.md > NFR7.4; tech-stack-decisions.md > TS3; performance-requirements.md > NFR6.2 | These still describe only compaction (VACUUM) before backup removal. The WAL checkpoint and truncate step added to NFR8.1 is missing, so the three files disagree on the delete sequence and the 5-second timing test does not say it includes the checkpoint. | Add the WAL checkpoint step to NFR7.4, TS3 and NFR6.2 wording, or point them at NFR8.1 for the order. | New |
+| R-08 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR8.1 | Does not say whether backup copy removal (step 4) still runs when step 2 or 3 fails. Backup copies hold personal data, so skipping them would leave it on disk. | State that step 4 runs regardless of step 2 or 3 failing. | New |
+| R-09 | Minor | aidlc/spaces/default/intents/261217-secret-santa-app/construction/u2-event-setup/nfr-requirements/security-requirements.md > NFR2.3 | The Origin-check removal matches U1's security-design (Origin: null under /o/). The leftover-backups page is not under /o/ and has no post, so no gap, but the requirement does not say the delete post is covered by the secret in the address alone besides Sec-Fetch-Site. This is only a clarity point. | Optional: add one sentence that the delete post is under /o/ and so is covered by this rule. | New |
+
+> R-01 Reviewer note: security-requirements.md NFR8.1 now names the order (commit, VACUUM, WAL checkpoint and truncate, backup removal), checks the database file and its -wal and -shm files, and states the failure outcome (delete stays done, one log line, steps retried at next start before serving) with a fault-injection test. Two other files lag behind, see new findings.
+
+> R-02 Reviewer note: NFR8.1 test now seeds name, email, answer, expectations, question wording and secrets.
+
+> R-03 Reviewer note: NFR2.5 adds the U1 CSP, nosniff, no-inline and 64 KB baseline for every new page and JSON answer; NFR2.3 is worded as U2's own requirement. U1 citations (NFR3.2, NFR9.2) match the intro.
+
+> R-04 Reviewer note: The page is now /deleted/{token} with a 128-bit random token (NFR2.6), and leftover file names are in the NFR3.1 escaping test.
+
+> R-05 Reviewer note: reliability-requirements.md NFR7.4 records the narrowing of U1's "delete every file" to U1's backup-name pattern, with a test, and says NFR Design updates the U1 line.
+
+> R-06 Reviewer note: NFR9.1 counts in Unicode code points after trimming, with an emoji test.
+
+### Summary
+All six iteration-1 findings are fixed, including the Major WAL/VACUUM gap in NFR8.1. The Origin removal from NFR2.3 is consistent with U1's security-design. The remaining items are Minor consistency points: the checkpoint step is not yet mirrored in reliability NFR7.4, TS3 and NFR6.2, and step 4's behaviour after a compaction failure is unstated.

@@ -1,0 +1,52 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-event-setup",
+  "upstream_ids": [
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.5.4",
+    "AC1.5.5",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3",
+    "AC1.7.1",
+    "AC1.7.2",
+    "AC1.7.3",
+    "AC4.4.1",
+    "AC4.4.2",
+    "AC6.3.1",
+    "AC6.3.2",
+    "AC6.3.3"
+  ],
+  "coverage": [
+    { "id": "AC1.3.1", "status": "OK", "target": "BR1.1" },
+    { "id": "AC1.3.2", "status": "OK", "target": "BR1.1" },
+    { "id": "AC1.4.1", "status": "OK", "target": "BR1.2, BR6.3" },
+    { "id": "AC1.4.2", "status": "OK", "target": "BR6.1" },
+    { "id": "AC1.5.1", "status": "OK", "target": "BR2.1" },
+    { "id": "AC1.5.2", "status": "OK", "target": "BR2.2" },
+    { "id": "AC1.5.3", "status": "OK", "target": "BR2.3" },
+    { "id": "AC1.5.4", "status": "OK", "target": "BR2.4" },
+    { "id": "AC1.5.5", "status": "OK", "target": "BR2.1" },
+    { "id": "AC1.6.1", "status": "OK", "target": "BR3.1" },
+    { "id": "AC1.6.2", "status": "OK", "target": "BR3.1" },
+    { "id": "AC1.6.3", "status": "OK", "target": "BR3.1" },
+    { "id": "AC1.7.1", "status": "OK", "target": "BR4.3, BR4.2" },
+    { "id": "AC1.7.2", "status": "OK", "target": "BR4.3, BR4.2" },
+    { "id": "AC1.7.3", "status": "OK", "target": "BR4.3, BR6.1" },
+    { "id": "AC4.4.1", "status": "OK", "target": "BR6.1" },
+    { "id": "AC4.4.2", "status": "N/A", "target": "u4-draw-rules" },
+    { "id": "AC6.3.1", "status": "OK", "target": "BR5.1" },
+    { "id": "AC6.3.2", "status": "OK", "target": "BR5.1" },
+    { "id": "AC6.3.3", "status": "OK", "target": "BR5.1" }
+  ],
+  "reverse": [
+    { "id": "BR4.1", "status": "OK", "target": "FR2.4: switching to No after joining removes the organizer's entry (refined mockups C-08)" },
+    { "id": "BR6.2", "status": "N/A", "target": "owner's choice Q4: organizer page needs scripts; notice when off" }
+  ]
+}
