@@ -3,7 +3,7 @@
 // and question tables. Functions that change data run inside the caller's
 // transaction (ADR-005) and check the drawn status first (BR6.1).
 import { makeToken, makeUniqueToken } from './access.js';
-import { validateEventInput, validateGiftExpectations, validateQuestionText } from '../logic/validate.js';
+import { validateEventInput, validateGiftExpectations, validateQuestionText, validateNewQuestions } from '../logic/validate.js';
 import { MAX_QUESTIONS, nextPosition } from '../logic/questions.js';
 
 export const EVENT_EXISTS_MESSAGE = 'An event is already set up.'; // BR1.3
@@ -62,8 +62,9 @@ export function createEventBlock({ store, random, now }) {
     // and the insert see the same state.
     createEvent(input) {
       const checked = validateEventInput(input); // BR1.1, BR1.2
-      if (!checked.ok) {
-        return { kind: 'invalid', fields: checked.errors };
+      const questions = validateNewQuestions(input.questions); // host feedback 2026-12-24
+      if (!checked.ok || !questions.ok) {
+        return { kind: 'invalid', fields: [...(checked.errors ?? []), ...(questions.errors ?? [])] };
       }
       if (getEvent()) {
         return { kind: 'not-allowed', reason: 'event-exists', message: EVENT_EXISTS_MESSAGE };
@@ -79,6 +80,18 @@ export function createEventBlock({ store, random, now }) {
         'open',
         now()
       );
+      // Host feedback 2026-12-24: the form's questions, in the same
+      // transaction as the event, numbered from 1 in row order.
+      questions.value.forEach((question, index) => {
+        store.run(
+          'INSERT INTO question (question_id, event_id, text, required, position) VALUES (?, ?, ?, ?, ?)',
+          makeUniqueToken(random, questionIdTaken),
+          eventId,
+          question.text,
+          question.required ? 1 : 0,
+          index + 1
+        );
+      });
       return { kind: 'ok', event: getEvent() };
     },
 

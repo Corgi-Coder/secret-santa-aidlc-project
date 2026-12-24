@@ -38,6 +38,7 @@ import { createOrganizerSaves, jsonAnswer, refusal, NOT_FOUND_JSON } from './org
 import { orderNames, orderForPicker, createNameCollator } from '../logic/names.js';
 import { pickEntryFields } from '../logic/entry.js';
 import { MAX_GUESTS } from '../blocks/guests.js';
+import { MAX_QUESTIONS } from '../logic/questions.js';
 import { renderHostOrganizer, renderHostNoEvent } from './host-organizer.js';
 
 const STATUS_FOR = { invalid: 400, 'not-allowed': 409 };
@@ -50,6 +51,12 @@ const redirect = (location) => ({ status: 303, location }); // BR5.2
 function pick(form, names) {
   return Object.fromEntries(names.map((name) => [name, form.get(name) ?? undefined]));
 }
+
+// Host feedback 2026-12-24: the create form's question rows, read up to the
+// question limit; rows past it are ignored (NFR9.2).
+const NEW_QUESTION_FIELDS = Array.from({ length: MAX_QUESTIONS }, (_, index) => [`question-${index + 1}`, `required-${index + 1}`]).flat();
+const newQuestionRows = (values) =>
+  Array.from({ length: MAX_QUESTIONS }, (_, index) => ({ text: values[`question-${index + 1}`], required: values[`required-${index + 1}`] }));
 
 // The join form's fields: name, email and one answer per stored question.
 function joinValues(form, questions) {
@@ -175,9 +182,9 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
       pattern: ['events'],
       crossSiteCheck: true,
       handle: ({ form }) => {
-        const values = pick(form, ['name', 'giftExpectations', 'takingPart']);
+        const values = pick(form, ['name', 'giftExpectations', 'takingPart', ...NEW_QUESTION_FIELDS]);
         const outcome = store.inTransaction(() => {
-          const created = event.createEvent(values);
+          const created = event.createEvent({ ...values, questions: newQuestionRows(values) });
           if (created.kind !== 'ok') {
             return created;
           }
