@@ -567,6 +567,9 @@ export function wireLiveUpdate(doc, net, clock, baseline = takeLiveBaseline(doc)
       if (part === 'draw-bar') {
         wireDraw(swapped);
       }
+      if (part === 'who-joined' && joinedMore(old.getAttribute('data-joined-count'), swapped.getAttribute('data-joined-count'))) {
+        waveMascot(doc, clock); // owner request 2026-12-23
+      }
     }
   };
 
@@ -626,6 +629,104 @@ export function wireLiveUpdate(doc, net, clock, baseline = takeLiveBaseline(doc)
     }
   });
   schedule();
+}
+
+// ---- Whimsical touches (owner request 2026-12-23) ---------------------------
+
+// The snowman waves only when Who has joined shows more people than before.
+export function joinedMore(before, after) {
+  const was = Number.parseInt(before, 10);
+  const now = Number.parseInt(after, 10);
+  return Number.isFinite(was) && Number.isFinite(now) && now > was;
+}
+
+export const MASCOT_WAVE_MS = 4000;
+
+// The snowman waves and shows its bubble for a while; once at a time.
+export function waveMascot(doc, clock) {
+  const mascot = doc.querySelector('.mascot');
+  if (!mascot || mascot.hasAttribute('data-waving')) {
+    return;
+  }
+  mascot.setAttribute('data-waving', 'true');
+  clock.setTimeout(() => mascot.removeAttribute('data-waving'), MASCOT_WAVE_MS);
+}
+
+// The Jingle Bells chorus (public domain): [frequency in Hz, beats].
+const E5 = 659.25;
+const G5 = 783.99;
+const C5 = 523.25;
+const D5 = 587.33;
+export const JINGLE_NOTES = [
+  [E5, 1], [E5, 1], [E5, 2],
+  [E5, 1], [E5, 1], [E5, 2],
+  [E5, 1], [G5, 1], [C5, 1.5], [D5, 0.5], [E5, 4]
+];
+const BEAT_SECONDS = 0.2;
+
+// Plays the chorus with the browser's own Web Audio: nothing is loaded.
+// Answers its length in seconds, or 0 when there is no audio or it is
+// refused; a jingle that cannot play is simply skipped.
+export function playJingle(AudioContextClass) {
+  if (typeof AudioContextClass !== 'function') {
+    return 0;
+  }
+  try {
+    const context = new AudioContextClass();
+    context.resume?.(); // some browsers start a context paused, even on a tap
+    const begin = context.currentTime + 0.05;
+    let at = begin;
+    for (const [frequency, beats] of JINGLE_NOTES) {
+      const length = beats * BEAT_SECONDS;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(frequency, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + length * 0.9);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start(at);
+      oscillator.stop(at + length);
+      at += length;
+    }
+    return at - begin;
+  } catch {
+    return 0;
+  }
+}
+
+export const UNWRAP_MS = 1200;
+
+// S6: with scripts on, the match waits behind a wrapped gift. Unwrapping
+// lifts the lid, plays the jingle if ticked, then shows the match and moves
+// focus to its heading. With reduced motion the match shows at once.
+// options: { clock, reducedMotion, audio: { play } }.
+export function wireUnwrap(doc, { clock, reducedMotion, audio }) {
+  const unwrap = byTestId(doc, 'unwrap');
+  const reveal = byTestId(doc, 'match-reveal');
+  const button = unwrap && byTestId(unwrap, 'unwrap-button');
+  if (!unwrap || !reveal || !button) {
+    return;
+  }
+  const toggle = byTestId(unwrap, 'jingle-toggle');
+  unwrap.hidden = false;
+  reveal.hidden = true;
+  button.addEventListener('click', () => {
+    if (button.getAttribute('data-opening') === 'true') {
+      return;
+    }
+    button.setAttribute('data-opening', 'true');
+    if (toggle?.checked) {
+      audio.play();
+    }
+    clock.setTimeout(() => {
+      unwrap.hidden = true;
+      reveal.hidden = false;
+      reveal.setAttribute('data-revealed', 'true');
+      reveal.querySelector('h1')?.focus();
+    }, reducedMotion() ? 0 : UNWRAP_MS);
+  });
 }
 
 export function startOrganizer(doc, net) {
@@ -715,6 +816,15 @@ export function start(doc, nav, win) {
     form.addEventListener('submit', handleSubmit);
   }
   wireCopyButtons(doc, nav.clipboard);
+  const clock = {
+    setTimeout: (fn, ms) => win.setTimeout(fn, ms),
+    clearTimeout: (id) => win.clearTimeout(id)
+  };
+  wireUnwrap(doc, {
+    clock,
+    reducedMotion: () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+    audio: { play: () => playJingle(win.AudioContext ?? win.webkitAudioContext) }
+  });
   win.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       restoreButtons(doc);
@@ -727,10 +837,7 @@ export function start(doc, nav, win) {
       path: () => win.location.pathname,
       abort: () => new win.AbortController(),
       clipboard: nav.clipboard
-    }, {
-      setTimeout: (fn, ms) => win.setTimeout(fn, ms),
-      clearTimeout: (id) => win.clearTimeout(id)
-    }, liveBaseline);
+    }, clock, liveBaseline);
   }
 }
 

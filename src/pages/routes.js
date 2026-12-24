@@ -26,6 +26,7 @@ import { renderWelcome } from './welcome.js';
 import { renderEntryEdit } from './entry-edit.js';
 import { renderWithdrawConfirm } from './withdraw.js';
 import { renderMatch } from './match.js';
+import { codeName } from '../logic/whimsy.js';
 import { NOT_FOUND_PAGE } from './not-found.js';
 import { EVENT_EXISTS_PAGE } from './event-exists.js';
 import { renderOrganizerJoin } from './organizer-join.js';
@@ -96,6 +97,7 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
       questions: event.listQuestions(),
       values: { ...stored, ...values },
       needsAnswer: new Set(guests.unansweredRequired(guestId)), // U2 BR2.4
+      codeName: codeName(guestId), // owner request 2026-12-23
       errors,
       saved
     }));
@@ -410,7 +412,8 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
           event: event.getEvent(),
           guestName: guests.getGuest(guestId).name,
           personalLink: link(entryPath(params.secret)),
-          entryPath: entryPath(params.secret)
+          entryPath: entryPath(params.secret),
+          codeName: codeName(guestId) // owner request 2026-12-23
         }))
     },
     {

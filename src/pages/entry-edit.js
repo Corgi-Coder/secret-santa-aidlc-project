@@ -6,7 +6,7 @@
 // data-save-url), hides "Save changes" and opens the C-04 withdraw dialog.
 // With scripts off, the form posts every field to the entry address and the
 // Withdraw link opens the confirmation page (BR2.4, Q2).
-import { html, layout, errorSummary, fieldId, fieldError, describedBy } from './render.js';
+import { html, layout, errorSummary, fieldId, fieldError, describedBy, codeNameLine } from './render.js';
 
 export const INTRO_TEXT = "Changes save as you go. The draw hasn't started yet."; // BR2.1
 export const SAVED_TEXT = 'Your changes are saved.'; // BR2.4 (new wording)
@@ -58,10 +58,12 @@ function withdrawSection({ event, entryPath }) {
 // `values` holds what to show in each field: the stored text, or what was
 // typed into a refused field (BR2.4). `needsAnswer` is the set of required
 // question ids with no answer. `saved` adds "Your changes are saved.".
-export function renderEntryEdit({ event, entryPath, questions, values, needsAnswer: unanswered = new Set(), errors = [], saved = false }) {
+// Owner request 2026-12-23: `codeName` adds the guest's Santa code name.
+export function renderEntryEdit({ event, entryPath, questions, values, needsAnswer: unanswered = new Set(), errors = [], saved = false, codeName }) {
   const save = (field) => `${entryPath}/fields/${field}`;
   const body = html`<h1>Your entry — ${event.name}</h1>
 <p class="status-message status-info" data-testid="entry-intro">${INTRO_TEXT}</p>
+${codeNameLine(codeName)}
 ${saved ? html`<p class="status-message" role="status" data-testid="entry-saved">${SAVED_TEXT}</p>` : ''}
 ${errorSummary(errors)}
 <form class="join-form entry-form" method="post" action="${entryPath}" novalidate data-testid="entry-form">

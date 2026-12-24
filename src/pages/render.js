@@ -2,7 +2,9 @@
 // BR5.3, BR5.6). Every value goes into a page through `html`; a value skips
 // escaping only when it is itself the output of `html`.
 
-const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+import { christmasCountdown } from '../logic/whimsy.js';
+
+const ENTITIES ={ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 class SafeHtml {
   constructor(text) {
@@ -42,8 +44,13 @@ export function html(strings, ...values) {
 // The shared frame: skip link first, red header band, one main column.
 // U4 NFR5.1: `mainClass` adds a fixed class to <main> (S2 passes
 // page-main--draw-bar for the draw bar's bottom padding).
-export function layout({ title, eventName, body, mainClass }) {
+// Owner request 2026-12-23: the countdown band under the header for `today`
+// (pages built once at start pass `today: null`, so it never goes stale),
+// and the snowman mascot, which site.js makes wave when someone joins. Both
+// are decoration: the mascot is hidden from screen readers.
+export function layout({ title, eventName, body, mainClass, today = new Date() }) {
   const mainClasses = ['page-main', mainClass].filter(Boolean).join(' ');
+  const countdown = christmasCountdown(today);
   return html`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -59,9 +66,11 @@ export function layout({ title, eventName, body, mainClass }) {
 <span class="site-title"><span class="star-icon" aria-hidden="true">★</span> Secret Santa</span>
 ${eventName ? html`<span class="header-event-name">${eventName}</span>` : ''}
 </header>
+${countdown ? html`<p class="countdown" data-testid="countdown"><span aria-hidden="true">🎄</span> ${countdown}</p>` : ''}
 <main id="main" class="${mainClasses}" tabindex="-1">
 ${body}
 </main>
+<div class="mascot" aria-hidden="true" data-testid="mascot"><span class="mascot-bubble">Ho ho ho! Someone new joined!</span><span class="mascot-snowman">⛄</span></div>
 </body>
 </html>
 `.toString();
@@ -132,4 +141,10 @@ export function copyLink({ id, label, value, testId, buttonText = 'Copy' }) {
 
 export function submitButton({ text, submittingText, testId }) {
   return html`<button type="submit" class="button-primary" data-submitting-label="${submittingText}" data-testid="${testId}">${text}</button>`;
+}
+
+// Owner request 2026-12-23: "Your Santa code name: Agent …" before the draw
+// (S4, S5). The name comes from fixed word lists (src/logic/whimsy.js).
+export function codeNameLine(codeName) {
+  return codeName ? html`<p class="code-name" data-testid="code-name">Your Santa code name: <strong>${codeName}</strong></p>` : '';
 }

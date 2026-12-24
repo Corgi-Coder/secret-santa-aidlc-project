@@ -50,7 +50,12 @@ test('the bar is fixed only inside @media (min-height: 480px), at the bottom, wi
   assert.match(fixed, /bottom:\s*0/);
   assert.match(fixed, /z-index:\s*\d+/);
   const outside = CSS.slice(0, tall[0].start) + CSS.slice(tall[0].end);
-  assert.ok(!/position:\s*fixed/.test(outside), 'nothing is fixed outside that block');
+  // Owner request 2026-12-23: outside it, only the decorative snowfall
+  // layers and the mascot are fixed, never a control.
+  const fixedOutside = [...outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((match) => /position:\s*fixed/.test(match[2]))
+    .flatMap((match) => match[1].split(',').map((part) => part.trim()));
+  assert.deepEqual(fixedOutside, ['body::before', 'body::after', '.mascot'], 'nothing but decoration is fixed outside that block');
   assert.match(rule(outside, '.draw-bar'), /position:\s*static/, 'static by default and in short windows');
 });
 

@@ -45,6 +45,10 @@ class FakeElement {
     return name in this.attributes;
   }
 
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
+
   matches(selector) {
     const attribute = selector.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);
     if (attribute) {
@@ -175,8 +179,8 @@ const settle = async () => {
 // ---- S2 as src/pages/organizer.js builds it --------------------------------
 
 // guests: [{ id, name, email, link }]; state: too-few | ready | locked.
-function organizerParts({ guests = [], state = 'too-few', questions = 'What do you like?', expectations = 'About $25.' } = {}) {
-  const whoJoined = el('div', { class: 'who-joined', 'data-live-part': 'who-joined' }, [
+function organizerParts({ guests = [], state = 'too-few', questions = 'What do you like?', expectations = 'About $25.', mascot = false } = {}) {
+  const whoJoined = el('div', { class: 'who-joined', 'data-live-part': 'who-joined', 'data-joined-count': String(guests.length) }, [
     el('h2', { id: 'who-joined-heading', 'data-testid': 'who-joined-heading', text: guests.length ? `Who has joined: ${guests.length}` : 'Who has joined' }),
     el('ul', { 'data-testid': 'joined-names' }, guests.map((guest) => el('li', { text: guest.name })))
   ]);
@@ -223,7 +227,8 @@ function organizerParts({ guests = [], state = 'too-few', questions = 'What do y
   const whoSection = el('section', { class: 'page-section' }, [whoJoined, el('fieldset', { 'data-testid': 'take-part-choice' })]);
   const gift = el('section', { 'data-testid': 'expectations-section' }, [el('textarea', { 'data-testid': 'gift-expectations-text', value: expectations })]);
   const questionsSection = el('section', { 'data-testid': 'questions-section' }, [el('ol', { 'data-testid': 'question-list-text', text: questions })]);
-  return [links, whoSection, gift, questionsSection, lostLink, drawBar];
+  const parts = [links, whoSection, gift, questionsSection, lostLink, drawBar];
+  return mascot ? [...parts, el('div', { class: 'mascot', 'aria-hidden': 'true', 'data-testid': 'mascot' })] : parts;
 }
 
 const page = (options) => new FakeDocument(organizerParts(options));
@@ -416,6 +421,21 @@ test('a changed "Lost a link?" and Who has joined are swapped in; unchanged part
   assert.equal(doc.imported, 2);
   await clock.advance(10000);
   assert.equal(doc.imported, 2, 'the same answer again swaps nothing');
+});
+
+test('the snowman waves when Who has joined shows more people, and not when fewer (owner request 2026-12-23)', async () => {
+  const doc = page({ guests: [ANA], mascot: true });
+  const mascot = byTestId(doc, 'mascot');
+  let answer = { status: 200, doc: page({ guests: [ANA, BEN], mascot: true }) };
+  const { clock } = setUp(doc, { answer: () => answer });
+  await clock.advance(10000);
+  assert.equal(mascot.getAttribute('data-waving'), 'true', 'one more person joined');
+  await clock.advance(5000);
+  assert.equal(mascot.getAttribute('data-waving'), null, 'the wave ends');
+  answer = { status: 200, doc: page({ guests: [ANA], mascot: true }) };
+  await clock.advance(10000);
+  assert.equal(byTestId(part(doc, 'who-joined'), 'who-joined-heading').textContent, 'Who has joined: 1');
+  assert.equal(mascot.getAttribute('data-waving'), null, 'a withdrawal does not wave');
 });
 
 test('new Copy buttons work after a swap, and an old button is not wired twice (BR1.3, BR5.1)', async () => {

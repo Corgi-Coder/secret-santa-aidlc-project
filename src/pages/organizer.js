@@ -247,7 +247,7 @@ ${copyLink({ id: 'organizer-link', label: 'Organizer link — keep this private'
 ${copyLink({ id: 'event-link', label: 'Event link — share with guests', value: eventLink, testId: 'event-link' })}
 </section>
 <section class="page-section" aria-labelledby="who-joined-heading">
-<div class="who-joined" data-live-part="who-joined">
+<div class="who-joined" data-live-part="who-joined" data-joined-count="${names.length}">
 ${whoJoined(names)}
 </div>
 ${takePart({ event, joined, basePath, drawn })}
