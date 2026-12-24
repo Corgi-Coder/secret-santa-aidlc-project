@@ -1,17 +1,33 @@
-// The lookups and the host page write nothing (NFR7.2, NFR8.1;
-// reliability-design.md "Read-only"): counted at the store, since WAL mode
-// hides file-level changes.
+// S2 with the link list and the host page write nothing (NFR7.2, NFR8.1;
+// reliability-design.md "Read-only"), counted at the store since WAL mode
+// hides file-level changes; and the list costs two reads, never one per
+// guest (NFR6.2; performance-design.md "Speed"). Revision 2: the lookups are
+// gone, so S2 is what is counted.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTestApp, createEventVia, joinAs, lookupUrl, linkPageUrl, getJson, hostGet, guestIds, countingStore } from './helpers.js';
+import { startTestApp, createEventVia, joinAs, organizerHtml, hostGet, countingStore } from './helpers.js';
+
+const LIST_GUESTS = 'SELECT guest_id, name, email, is_organizer FROM guest ORDER BY joined_at, rowid';
+const LIVE_SECRETS = "SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'";
 
 let app;
 let counted;
+let sql = [];
 before(async () => {
-  app = await startTestApp({ wrapStore: (store) => (counted = countingStore(store)) });
+  app = await startTestApp({
+    wrapStore: (store) => {
+      counted = countingStore(store);
+      // Also note each read's statement, to count the list's own reads.
+      return {
+        ...counted,
+        get: (text, ...params) => (sql.push(text), counted.get(text, ...params)),
+        all: (text, ...params) => (sql.push(text), counted.all(text, ...params))
+      };
+    }
+  });
   await createEventVia(app);
-  for (const name of ['Ana', 'Ben', 'Cy']) {
-    await joinAs(app, { name, email: `${name.toLowerCase()}@example.com` });
+  for (let index = 0; index < 20; index += 1) {
+    await joinAs(app, { name: `Guest ${index}`, email: `guest${index}@example.com` });
   }
 });
 after(async () => {
@@ -19,33 +35,37 @@ after(async () => {
 });
 
 const reset = () => {
-  counted.counts.run = 0;
-  counted.counts.inTransaction = 0;
+  for (const key of Object.keys(counted.counts)) {
+    counted.counts[key] = 0;
+  }
+  sql = [];
 };
+const writes = () => ({ run: counted.counts.run, inTransaction: counted.counts.inTransaction });
 
-test('10 JSON lookups make no run and no inTransaction call (NFR7.2)', async () => {
+test('20 S2 loads make no run and no inTransaction call (NFR7.2)', async () => {
   reset();
-  const ids = guestIds(app);
-  for (let index = 0; index < 10; index += 1) {
-    assert.equal((await getJson(lookupUrl(app, ids[index % ids.length]))).status, 200);
+  for (let index = 0; index < 20; index += 1) {
+    const page = await organizerHtml(app);
+    assert.equal(page.status, 200);
+    assert.ok(page.text.includes('data-testid="guest-link-list"'));
   }
-  assert.deepEqual(counted.counts, { run: 0, inTransaction: 0 });
+  assert.deepEqual(writes(), { run: 0, inTransaction: 0 });
 });
 
-test('10 no-script link pages make no run and no inTransaction call (NFR7.2)', async () => {
+test('20 host-page loads make no run and no inTransaction call (NFR7.2)', async () => {
   reset();
-  const ids = guestIds(app);
-  for (let index = 0; index < 10; index += 1) {
-    assert.equal((await getJson(linkPageUrl(app, ids[index % ids.length]))).status, 200);
-  }
-  assert.equal((await getJson(linkPageUrl(app, 'missing'))).status, 404, 'a miss writes nothing either');
-  assert.deepEqual(counted.counts, { run: 0, inTransaction: 0 });
-});
-
-test('10 host-page loads make no run and no inTransaction call (NFR7.2)', async () => {
-  reset();
-  for (let index = 0; index < 10; index += 1) {
+  for (let index = 0; index < 20; index += 1) {
     assert.equal((await hostGet(app)).status, 200);
   }
-  assert.deepEqual(counted.counts, { run: 0, inTransaction: 0 });
+  assert.deepEqual(writes(), { run: 0, inTransaction: 0 });
+});
+
+test('S2 with 20 guests makes exactly two store reads for the list: the guests and the live secrets (NFR6.2)', async () => {
+  reset();
+  const page = await organizerHtml(app);
+  assert.equal((page.text.match(/data-testid="guest-link-row"/g) ?? []).length, 20);
+  assert.equal(sql.filter((text) => text === LIST_GUESTS).length, 1, 'one guest list read');
+  assert.equal(sql.filter((text) => text === LIVE_SECRETS).length, 1, 'one live-secret read');
+  assert.equal(sql.filter((text) => /link_secret/.test(text) && text !== LIVE_SECRETS).length, 1, 'only the organizer check reads link_secret besides');
+  assert.ok(!sql.some((text) => /WHERE guest_id = \?|subject_id = \?/.test(text)), 'no read per guest');
 });

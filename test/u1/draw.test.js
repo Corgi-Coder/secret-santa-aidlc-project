@@ -31,7 +31,10 @@ test('with 3 guests the draw redirects to S2, which says it has started and list
   assert.ok(page.includes('The draw has started.'));
   assert.ok(!page.includes('data-testid="start-draw-button"'));
   // U2 FR2.3/BR3.1: S2 now lists who has joined (names only), so only pairings are checked here.
-  assert.ok(!page.includes('buying for') && !page.includes('data-testid="match'), 'no pairings on S2');
+  // U5 revision 2 (Q5): the fixed warning above "Lost a link?" says "… who
+  // they're buying for." and names no one, so it is set aside first.
+  const outsideWarning = page.replace(/<p class="lost-link-warning" data-testid="lost-link-warning">[^<]*<\/p>/, '');
+  assert.ok(!outsideWarning.includes('buying for') && !page.includes('data-testid="match'), 'no pairings on S2');
   assert.equal(app.store.get('SELECT COUNT(*) AS n FROM "match"').n, 3);
   assert.equal(app.store.get('SELECT status FROM event').status, 'drawn');
 });

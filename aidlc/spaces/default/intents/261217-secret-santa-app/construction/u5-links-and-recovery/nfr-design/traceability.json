@@ -1,12 +1,13 @@
 {
   "stage": "nfr-design",
   "unit": "u5-links-and-recovery",
-  "upstream_ids": ["NFR6.1","NFR6.2","NFR4.1","NFR5.1","NFR1.1","NFR1.2","NFR2.1","NFR2.2","NFR2.3","NFR2.4","NFR2.5","NFR2.6","NFR3.1","NFR11.1","NFR11.2","NFR11.3","NFR11.4","NFR10.1","NFR10.2","NFR7.1","NFR7.2","NFR8.1","NFR9.1","NFR12.1","NFR12.2","NFR13.1"],
+  "upstream_ids": ["NFR6.1","NFR6.2","NFR4.1","NFR5.1","NFR4.2","NFR1.1","NFR1.2","NFR2.1","NFR2.2","NFR2.3","NFR2.4","NFR2.5","NFR2.6","NFR3.1","NFR11.1","NFR11.2","NFR11.3","NFR11.4","NFR10.1","NFR10.2","NFR7.1","NFR7.2","NFR8.1","NFR9.1","NFR12.1","NFR12.2","NFR13.1"],
   "coverage": [
     { "id": "NFR6.1", "status": "OK", "target": "performance-design.md" },
     { "id": "NFR6.2", "status": "OK", "target": "performance-design.md" },
     { "id": "NFR4.1", "status": "OK", "target": "performance-design.md" },
     { "id": "NFR5.1", "status": "OK", "target": "performance-design.md" },
+    { "id": "NFR4.2", "status": "OK", "target": "performance-design.md" },
     { "id": "NFR1.1", "status": "OK", "target": "security-design.md" },
     { "id": "NFR1.2", "status": "OK", "target": "security-design.md" },
     { "id": "NFR2.1", "status": "OK", "target": "security-design.md" },

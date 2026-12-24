@@ -27,3 +27,42 @@ B. At every start, and also as soon as a new event is created
 X. Other (please specify)
 
 [Answer]: A
+
+## Change after the owner's by-hand check (2026-12-23)
+
+The owner's feedback from the round 1-2 browser and phone checks (message 44312385): new guests appeared on the organizer page only after a refresh; the "Lost a link?" drop-down breaks the look of "Questions for guests" above it, so it should be a numbered list of the guests, like the questions, with each link already shown and nothing generated on a click; and the forms should have more holiday theming. Q4-Q7 settle the details (message 51a23cbc).
+
+## Q4. [Live list] How should the organizer page keep its guest list current without a refresh?
+
+A. While the page is open, check every 10 seconds and update the list; pause while the tab is hidden (Recommended)
+B. The same, every 30 seconds
+C. A Refresh list button, nothing automatic
+X. Other (please specify)
+
+[Answer]: A
+
+## Q5. [Link rows] Each numbered row shows the guest's name, email, personal link and a Copy button. How should the warning appear?
+
+A. One warning above the list: "Send each link only to that guest. If you open one yourself, you'll see who they're buying for." (Recommended)
+B. Links hidden until a Show link button beside each row reveals that row's link and Copy
+X. Other (please specify)
+
+[Answer]: A
+
+## Q6. [Theme] What kind of holiday theme around the forms?
+
+A. Festive colors and trim: deep red and pine green, a candy-stripe border on cards and the page header, a small gift or snowflake mark beside headings; CSS only, readable contrast (Recommended)
+B. Subtle accents only: red and green on headings, buttons and borders
+C. Full seasonal look: A plus a soft snowfall background pattern and a decorated header banner
+X. Other (please specify)
+
+[Answer]: A
+
+## Q7. [Process] Units 2, 4 and 5 are signed off. How should these changes go through the workflow?
+
+A. Reopen design and code for the affected unit in this piece of work, with design notes, tests first, review, and Build and Test again (Recommended)
+B. A separate follow-up piece of work after this one is merged
+C. Fix directly on the branch, skipping design and review
+X. Other (please specify)
+
+[Answer]: A

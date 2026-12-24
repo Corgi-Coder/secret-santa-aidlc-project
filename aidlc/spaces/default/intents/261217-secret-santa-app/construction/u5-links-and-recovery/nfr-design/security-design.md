@@ -1,76 +1,52 @@
 # Security Design: U5 Links and recovery
 
-Inputs: `construction/u5-links-and-recovery/nfr-requirements/security-requirements.md` (NFR1.1-NFR11.1), `construction/u5-links-and-recovery/functional-design/rules.md` (BR1.1-BR4.1), `inception/domain-design/decisions.md` (ADR-004), U1's `infrastructure-design/infrastructure-specification.md`, and the code as built (`src/server.js`: `organizerRoute`, `isCrossSiteFetch`, `hostAllowed`, `send()`, `carriesSecret`, the two listeners; `src/blocks/access.js`; `src/log.js`).
+Inputs: `construction/u5-links-and-recovery/nfr-requirements/security-requirements.md` (NFR1.1-NFR11.1), `construction/u5-links-and-recovery/functional-design/rules.md` (BR1.1-BR6.1), `inception/domain-design/decisions.md` (ADR-004), U1's `infrastructure-design/infrastructure-specification.md`, and the code as built (`src/server.js`: `organizerRoute`, `isCrossSiteFetch`, `hostAllowed`, `send()`, `carriesSecret`, the two listeners; `src/blocks/access.js`; `src/log.js`; `public/site.js`).
 
-## Pattern 1: Lookups behind `organizerRoute` with a GET cross-site opt-in (NFR2.1, NFR2.2)
+Revised 2026-12-23 after the owner's by-hand check: the numbered link list (Q5), the live update (Q4) and the theme (Q6).
 
-The two lookup routes are ordinary routes in `src/pages/routes.js`:
+## Pattern 1: Links behind the organizer secret, lookups removed (NFR2.1, NFR2.2)
 
-- `GET /o/:secret/guests/:guestId/link`, with `organizer: true, json: true, body: 'none', crossSiteGet: true`.
-- `GET /o/:secret/link`, with `organizer: true, body: 'none', crossSiteGet: true`.
-
-`organizerRoute` in `src/server.js` keeps its order: the secret first, then the cross-site check, then the body. Its cross-site condition becomes:
+- **S2 is the only place links appear.** It is the existing `GET /o/:secret` route behind `organizerRoute`, which resolves the organizer secret first and answers the identical not-found page for anything else.
+- **The two lookup routes are deleted** from `src/pages/routes.js`: `GET /o/:secret/guests/:guestId/link` and `GET /o/:secret/link`. `matchRoute` then misses them, so they answer `notFound()` like any unknown address. `src/pages/guest-link.js` is deleted.
+- **`crossSiteGet` is removed.** `organizerRoute`'s condition goes back to what U2 built:
 
 ```js
-if ((req.method !== 'GET' || route.crossSiteGet) && isCrossSiteFetch(req.headers)) {
+if (req.method !== 'GET' && isCrossSiteFetch(req.headers)) {
   return refuse();
 }
 ```
 
-- **Only these two routes set the flag.** S2 and the confirmation pages still open from a link in another app, such as a chat app or mail.
-- **What a refusal looks like.** The JSON route answers `NOT_FOUND_JSON` and the page route answers `notFound()`, so a refusal looks the same as a wrong secret.
-- **Same-origin fetches pass.** The page script's fetch from S2 sends `Sec-Fetch-Site: same-origin`, so it passes. The no-script form sent from S2 is a same-origin navigation, so it passes too. A typed or pasted address sends `none`, which also passes.
+- **S2 GET keeps opening from chat or mail**, as built. The secret is the protection.
 
-## Pattern 2: Secrets only on demand (NFR1.1, NFR1.2)
+## Pattern 2: Live secrets on S2, and nothing else (NFR1.1, NFR1.2)
 
-- **The picker carries no secrets.** It renders `<option value="<guestId>">name (email)</option>`, and no secret is written into S2.
-- **The handler.** It reads `guests.getGuest(guestId)` and then `access.personalSecretFor(guestId)`, synchronously with no `await` between them (Pattern 5 in `scalability-design.md`). It answers `{ name, link }` and nothing else: no match, no answers, no email.
-- **Building the link.** The link is `settings.baseUrl + '/p/' + secret`, the same builder S4 uses.
-- **New Access functions:**
-  - `personalSecretFor(guestId)`: `SELECT secret FROM link_secret WHERE kind = 'guest' AND subject_id = ?`. A withdrawn guest has only a `removed` row, so it returns none.
-  - `organizerSecret()`: `SELECT secret FROM link_secret WHERE kind = 'organizer'`.
+- **One read for the list.** `renderOrganizer` gets `linkRows`: for each guest from `guests.listGuests()` (ordered by `orderForPicker`), `{ guestId, name, email, link }`. The links come from one new Access read, `access.liveGuestSecrets()`: `SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'`, which gives a `Map` of guestId to secret. A guest with no live secret (a race with a withdrawal, NFR10.1) gets no row.
+- **No match data.** The rows hold name, email and link only. S2 already holds no match (U4), and the matches table is not read on S2.
+- **Building the link.** `settings.baseUrl + '/p/' + secret`, the builder S4 uses.
+- **`personalSecretFor(guestId)`** is no longer used by any route. It stays in Access (C2 names it, and its tests stay), but nothing calls it from the pages.
 
 ## Pattern 3: The host check as a pure function (NFR2.3, NFR2.4, NFR2.5)
 
-`src/logic/host-check.js` (new, pure) exports `FORWARDING_HEADERS` and `isHostRequest(facts)`:
-
-```js
-const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-export function isHostRequest({ listener, remoteAddress, hostHeader, headerNames, boundPort }) {
-  if (listener !== 'host' || !LOCAL.has(remoteAddress)) return false;
-  const host = String(hostHeader ?? '').toLowerCase();
-  if (host !== `127.0.0.1:${boundPort}` && host !== `localhost:${boundPort}`) return false;
-  return !headerNames.some((n) => FORWARDING_HEADERS.has(n) || n.startsWith('x-forwarded-') || n.startsWith('tailscale-'));
-}
-```
-
-- **The forwarding headers.** `FORWARDING_HEADERS` holds `forwarded`, `via` and `x-real-ip`. The header names come from Node's lower-cased `req.headers` keys.
-- **The bound port.** `boundPort` is `hostServer.address().port`, the port actually bound, read in the same way as `mainPort()` (R-06 of the functional review).
-- **Access exposes it.** `access.isHostRequest(facts)` calls this function, as C2 names it. The final shape of `facts` is `{ listener, remoteAddress, hostHeader, headerNames, boundPort }`; "forwarding headers present" is worked out inside the function from `headerNames`. functional-spec.md "Additions to C2" and entities.md are updated to this shape (R-04).
-
-The host-only listener's handler, `respondHost(req, path)`, replaces the U1 stub `async () => notFound()`. It works in this order:
-
-1. `GET /site.css` and `GET /site.js` → `staticFile(path)`. These are public, hold no data, and the page needs them.
-2. `GET /organizer` with `isHostRequest(facts)` TRUE → the host page.
-3. Everything else → `notFound()`, the same S7a builder the main listener uses, so the bytes are identical.
-
-**Unchanged:**
-- The main listener has no `/organizer` route, so `matchRoute` misses it and the answer is `notFound()`.
-- `hostAllowed` on the main listener is not touched.
-- A Funnel request reaches only the main listener (U1 infrastructure design), so it can never meet `listener === 'host'`.
+Unchanged from U5's first build. `src/logic/host-check.js` exports `FORWARDING_HEADERS` and `isHostRequest({ listener, remoteAddress, hostHeader, headerNames, boundPort })`; `respondHost` serves `/site.css`, `/site.js` and `GET /organizer` (when the check is TRUE) and `notFound()` for everything else. The main listener has no `/organizer` route.
 
 ## Pattern 4: Headers (NFR2.6)
 
-`send()` already gives `no-store` to every HTML and JSON answer. For `/o/` paths it already adds `no-referrer`, which covers both lookups. The one change: `carriesSecret` also matches the exact path `/organizer`, so the host page gets `Referrer-Policy: no-referrer`. The baseline `SECURITY_HEADERS` (CSP with `frame-ancestors 'none'`, `nosniff`) apply to every answer as built.
+As built. `send()` gives `no-store` to every HTML and JSON answer and `no-referrer` to `/o/`, `/p/`, `/deleted/` and `/organizer`. The CSP stays `default-src 'self'; script-src 'self'; style-src 'self'; …`; the theme needs no change to it (NFR4.2).
+
+The live update's fetch is `fetch(location.pathname, { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'text/html' }, signal })`, aborted after 8 seconds. It is same-origin, so it sends `Sec-Fetch-Site: same-origin`.
 
 ## Pattern 5: Plain text everywhere (NFR3.1)
 
-- **On the server:** names, emails and the event name go through the `html` escaping template, as on every page.
-- **In the page script:** the dialog sets the heading and warning text with `textContent`, and the field with `.value`. It never uses `innerHTML`.
-- **Picker option values** are guest ids, which the server makes, and they are escaped anyway.
+- **On the server:** names, emails, links and the event name go through the `html` escaping template, as on every page.
+- **In the page script (live update):** the answer is parsed with `new DOMParser().parseFromString(text, 'text/html')`. The parsed document is inert: its scripts do not run, and nothing in it is connected to the page. The script takes the element with each `data-live-part` and moves it in with `document.importNode(part, true)` and `replaceWith`. It never sets `innerHTML`, never builds an element from a value, and never builds a selector from user text: it finds parts only by the fixed `[data-live-part="…"]` and rows by `data-guest-id`, read with `getAttribute` and compared as strings, never put into a selector.
+- **The answer is the server's own escaped page**, read from the same origin with the same secret, so it is no less trusted than the page first loaded.
 
 ## Pattern 6: Logging and the terminal (NFR11.1)
 
-- **Lookup refusals and host-page refusals are not logged.** They are ordinary 404 answers.
-- **Faults go through `handleWith`'s existing `log.error`.** `src/log.js` already replaces `/o/` and `/p/` secrets with `***` and drops query strings. `/organizer` holds no secret in its path.
-- **Start-up lines** (`observability-design.md`) are written with `process.stdout.write` and never through `log`.
+- **Refusals are not logged.** They are ordinary 404 answers.
+- **Live updates are ordinary S2 reads.** They log nothing on success. A fault goes through `handleWith`'s existing `log.error`, which replaces `/o/` and `/p/` secrets with `***`.
+- **Start-up lines** are written with `process.stdout.write` and never through `log`.
+
+## Pattern 7: Links on a watched screen (threat model)
+
+The warning above the list is the mitigation the owner chose (Q5 = A). The links are in read-only fields, so nothing opens by accident; following one takes a deliberate copy and paste.

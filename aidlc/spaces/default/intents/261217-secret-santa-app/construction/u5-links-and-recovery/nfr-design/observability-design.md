@@ -24,7 +24,7 @@ No event is set up yet. Create one at https://<base>/
 
 ## Faults (NFR11.3)
 
-No new code. The lookup, no-script page and host page run inside `handleWith`, which logs one line with secrets replaced by `***` and answers the fault page. The JSON lookup's fault answer is the fault page with status 500, as for U2's JSON routes. The test wraps the store passed to `createApp` so its `get` throws for a chosen statement: one that reads `guest` for the two lookups, and one that reads `event` for the host page (R-05).
+No new code on the server. S2 and the host page run inside `handleWith`, which logs one line with secrets replaced by `***` and answers the fault page. The test wraps the store passed to `createApp` so its `all` throws for the statement that reads `link_secret` (S2's list), and its `get` throws for the one that reads `event` (the host page). In the page, a failed live update (a 500 fault page or a network error) shows nothing and is tried again (BR5.1); a script test checks this.
 
 ## By-hand check (NFR11.4)
 

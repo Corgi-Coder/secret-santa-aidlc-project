@@ -7,6 +7,8 @@
 - 2026-12-23T18:10:00Z — 14 targets need a real browser or device (keyboard, zoom, 320 px, phone through Funnel); all automated halves pass in Node, so they are Unverified only for lack of a real browser or device and are handed to the owner's by-hand checks before the merge. U1's phone and incognito check through Funnel was done at the skeleton checkpoint, so U1 NFR5.1, NFR7.5 and NFR11.3 are Met.
 
 ## Deviations
+
+- 2026-12-23: Re-run after U5 revision 2. The full suite now has 517 tests and all pass (98.05% lines). U5 matrix rows were regenerated from the revised U5 NFR requirements, NFR4.2 was added, and AC6.1.1 now points at lost-link.test.js. Still 14 targets Unverified, all by-hand.
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs

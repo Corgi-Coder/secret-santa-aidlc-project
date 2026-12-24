@@ -72,13 +72,22 @@ export function createAccessBlock({ store, random, now }) {
 
     // U5 BR1.2, NFR1.2: the guest's live personal secret, or null when the
     // guest is unknown or withdrawn (a withdrawn guest has only a removed
-    // marker). Read only (NFR7.2).
+    // marker). Read only (NFR7.2). Kept for C2; since revision 2 no page
+    // calls it (S2 reads every secret at once with liveGuestSecrets).
     personalSecretFor(guestId) {
       if (typeof guestId !== 'string' || guestId === '') {
         return null;
       }
       const row = store.get("SELECT secret FROM link_secret WHERE kind = 'guest' AND subject_id = ?", guestId);
       return row ? row.secret : null;
+    },
+
+    // U5 revision 2, BR1.1, NFR6.2: every live guest secret in one read, as
+    // a Map of guestId to secret. A withdrawn guest has only a removed marker,
+    // so is absent. Read only (NFR7.2).
+    liveGuestSecrets() {
+      const rows = store.all("SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'");
+      return new Map(rows.map((row) => [row.subject_id, row.secret]));
     },
 
     // U5 BR2.2, BR3.1: the one organizer secret, or null with no event.

@@ -51,13 +51,6 @@ function rawPath(url) {
   return String(url ?? '/').split('?')[0];
 }
 
-// U5 BR1.4: the query string, for the no-script link page's `guest` field.
-function queryOf(url) {
-  const text = String(url ?? '');
-  const at = text.indexOf('?');
-  return new URLSearchParams(at < 0 ? '' : text.slice(at + 1));
-}
-
 // BR2.5, NFR2.3; U2 NFR2.2: the leftover-backups page is treated the same.
 // U5 BR2.2, NFR2.6: so is the hosting-computer page, which shows the
 // organizer link.
@@ -146,12 +139,14 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
   const draw = createDrawBlock({ store, random, now, event, guests, computeMatches });
   const leftovers = createLeftoverSlot({ random, now });
   const routes = createRoutes({ settings, store, event, guests, draw, access, log, leftovers });
-  const hostPage = createHostPage({ settings, event, access }); // U5 BR2.2, BR2.3
   const staticCache = new Map(); // served from memory after the first read
 
   const mainServer = http.createServer();
   const hostServer = http.createServer();
   const mainPort = () => mainServer.address()?.port ?? settings.port;
+  // U5 BR2.2, BR2.3; Create an event links to this computer's main port
+  // (owner, 2026-12-23).
+  const hostPage = createHostPage({ settings, event, access, localUrl: () => `http://127.0.0.1:${mainPort()}` });
   const baseHost = new URL(settings.baseUrl).host;
 
   // ADR-004: the main listener answers only to the base address's host or
@@ -211,19 +206,18 @@ export function createApp({ settings, store, random = createSecureRandom(), log,
 
   // U2 security-design.md, organizerRoute: secret guard first (before any
   // body is read), then the cross-site check for changes, then the body. A
-  // refusal is the identical not-found answer, JSON for JSON routes.
-  // U5 security-design.md Pattern 1, NFR2.2: a GET route that sets
-  // `crossSiteGet` (the two personal-link lookups) gets the cross-site check
-  // too; every other GET, such as S2, still opens from a link in another app.
+  // refusal is the identical not-found answer, JSON for JSON routes. A GET,
+  // such as S2, still opens from a link in another app (U5 revision 2,
+  // security-design.md Pattern 1: `crossSiteGet` is removed with the lookups).
   async function organizerRoute(req, route, params) {
     const refuse = () => (route.json ? NOT_FOUND_JSON : notFound());
     if (access.resolve(params.secret)?.kind !== 'organizer') {
       return refuse(); // NFR2.1
     }
-    if ((req.method !== 'GET' || route.crossSiteGet) && isCrossSiteFetch(req.headers)) {
+    if (req.method !== 'GET' && isCrossSiteFetch(req.headers)) {
       return refuse();
     }
-    return handleWithBody(req, route, { params, query: queryOf(req.url) });
+    return handleWithBody(req, route, { params });
   }
 
   // U3 BR3.3: what a removed marker answers, by method, without reading the
@@ -461,9 +455,10 @@ export async function main(env = process.env) {
   process.on('unhandledRejection', crash);
 
   const app = createApp({ settings, store, log });
+  let mainUrl;
   let hostUrl;
   try {
-    ({ hostUrl } = await app.listen());
+    ({ mainUrl, hostUrl } = await app.listen());
   } catch (error) {
     await app.close();
     store.close();
@@ -481,7 +476,7 @@ export async function main(env = process.env) {
   // start (Q3 = A). A failed read is logged without detail and the app keeps
   // running: the host page is the other way back (NFR7.1).
   try {
-    const lines = startupLines({ baseUrl: settings.baseUrl, hostPort: new URL(hostUrl).port, organizerSecret: app.organizerSecret() });
+    const lines = startupLines({ baseUrl: settings.baseUrl, mainPort: new URL(mainUrl).port, hostPort: new URL(hostUrl).port, organizerSecret: app.organizerSecret() });
     process.stdout.write(lines.map((line) => `${line}\n`).join(''));
   } catch (error) {
     log.error({ error });

@@ -1,22 +1,27 @@
-// Faults on the lookups and the host page (NFR11.3; observability-design.md
-// "Faults"): one error-log line with *** for any secret, and the fault page
-// with status 500.
+// Faults on S2's link list and on the host page (NFR11.3;
+// observability-design.md "Faults"): one error-log line with *** for any
+// secret, and the fault page with status 500. Revision 2: the list's
+// live-secret read replaces the lookups as the S2 fault point.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTestApp, createEventVia, joinAs, lookupUrl, linkPageUrl, getJson, hostGet, guestIds, organizerPath, secretOf } from './helpers.js';
+import { startTestApp, createEventVia, joinAs, organizerHtml, hostGet, organizerPath, secretOf } from './helpers.js';
 
+const LIVE_SECRETS = "SELECT subject_id, secret FROM link_secret WHERE kind = 'guest'";
 const fault = { on: null };
 
-// `get` throws for the guest read (lookups) or the event read (host page)
-// while fault.on names it. The message holds a marker that must never reach
-// the log.
+// `all` throws for the live-secret read (S2), `get` for the event read (host
+// page), while fault.on names it. The message holds a marker that must never
+// reach the log.
 function faultyStore(store) {
   return {
     ...store,
-    get(sql, ...params) {
-      if (fault.on === 'guest' && sql === 'SELECT * FROM guest WHERE guest_id = ?') {
+    all(sql, ...params) {
+      if (fault.on === 'secrets' && sql === LIVE_SECRETS) {
         throw new Error('injected fault MARKER-ana@example.com');
       }
+      return store.all(sql, ...params);
+    },
+    get(sql, ...params) {
       if (fault.on === 'event' && sql === 'SELECT * FROM event') {
         throw new Error('injected fault MARKER-event');
       }
@@ -27,13 +32,11 @@ function faultyStore(store) {
 
 let app;
 let ana;
-let anaId;
 beforeEach(async () => {
   fault.on = null;
   app = await startTestApp({ wrapStore: faultyStore });
   await createEventVia(app);
   ana = await joinAs(app, { name: 'Ana', email: 'ana@example.com' });
-  anaId = guestIds(app)[0];
 });
 afterEach(async () => {
   await app.close();
@@ -50,25 +53,15 @@ async function expectOneLine(secrets) {
   return line;
 }
 
-test('a fault in the JSON lookup logs one line with *** and answers the fault page with 500 (NFR11.3)', async () => {
-  fault.on = 'guest';
-  const response = await getJson(lookupUrl(app, anaId));
+test('a fault in the link list\'s read logs one line with *** and answers the fault page with 500 (NFR11.3)', async () => {
+  fault.on = 'secrets';
+  const response = await organizerHtml(app);
   assert.equal(response.status, 500);
-  assert.ok((await response.text()).includes('Something went wrong. Try again.'));
+  assert.ok(response.text.includes('Something went wrong. Try again.'));
+  assert.ok(!response.text.includes('Lost a link?'), 'no half-built S2');
   const organizerSecret = organizerPath(app.store).split('/')[2];
   const line = await expectOneLine([organizerSecret, secretOf(ana)]);
-  assert.ok(line.includes('/o/***/guests/'), line);
-});
-
-test('a fault in the no-script link page logs one line with *** and no query, and answers 500 (NFR11.3)', async () => {
-  fault.on = 'guest';
-  const response = await getJson(linkPageUrl(app, anaId));
-  assert.equal(response.status, 500);
-  assert.ok((await response.text()).includes('Something went wrong. Try again.'));
-  const organizerSecret = organizerPath(app.store).split('/')[2];
-  const line = await expectOneLine([organizerSecret, secretOf(ana)]);
-  assert.ok(line.includes('\t/o/***/link\t'), line);
-  assert.ok(!line.includes(anaId), 'the query string is dropped');
+  assert.ok(line.includes('\tGET\t/o/***\t'), line);
 });
 
 test('a fault in the host page logs one line and answers the fault page with 500 (NFR11.3)', async () => {
@@ -81,9 +74,11 @@ test('a fault in the host page logs one line and answers the fault page with 500
   assert.ok(line.includes('\tGET\t/organizer\t'), line);
 });
 
-test('after a fault clears, the lookup answers again (recoverable)', async () => {
-  fault.on = 'guest';
-  assert.equal((await getJson(lookupUrl(app, anaId))).status, 500);
+test('after a fault clears, S2 shows the list again (recoverable)', async () => {
+  fault.on = 'secrets';
+  assert.equal((await organizerHtml(app)).status, 500);
   fault.on = null;
-  assert.equal((await getJson(lookupUrl(app, anaId))).status, 200);
+  const page = await organizerHtml(app);
+  assert.equal(page.status, 200);
+  assert.ok(page.text.includes(`/p/${secretOf(ana)}`));
 });

@@ -4,8 +4,9 @@
 // and the locked view. U4 builds the draw bar's three states and the "Start
 // the draw?" dialog. It receives names and counts only, never answers,
 // emails or matches (BR3.1, NFR1.1, NFR1.2). U5 adds "Lost a link?", which
-// alone receives each guest's id, name and email (BR1.1, AC6.1.2); still no
-// answer, secret or match.
+// alone receives each guest's id, name, email and personal link (revision 2,
+// BR1.1, AC6.1.2); still no answer or match. U5 revision 2 also marks the
+// three parts the page's live update refreshes with data-live-part (BR5.1).
 import { html, layout, copyLink, plural } from './render.js';
 import { takePartStatus, MAX_QUESTIONS } from '../logic/questions.js';
 import { drawBarState, readyText, drawConfirmText, missingAnswersText, TOO_FEW_MESSAGE } from '../logic/draw-rules.js';
@@ -138,36 +139,30 @@ ${confirmDialog({
 </section>`;
 }
 
-// U5 W1, W2, BR1.1-BR1.5, C-06: "Lost a link?". A GET form to the no-script
-// page, with a labelled select of guests as "name (email)" whose values are
-// guest ids, never secrets (NFR1.2). site.js catches the submit, fetches the
-// one chosen link and opens the dialog; the alert region takes the failure
-// texts (NFR4.1). The dialog is empty until then, so S2 holds no personal
-// link. The same before and after the draw, with no match (AC6.1.3).
-function lostLink({ basePath, pickerGuests }) {
-  const picker = pickerGuests.length === 0
+// U5 revision 2 (Q5 = A), W1, BR1.1-BR1.5, C-02: "Lost a link?". One
+// warning, then a numbered list styled like "Questions for guests", one row
+// per guest with "name (email)", their personal link in a read-only field
+// labelled "<name>'s personal link", and Copy. Ids and test ids come from the
+// row number, never from typed text; name, email and link go through `html`
+// as plain text (NFR3.1). The same before and after the draw, with no match
+// (AC6.1.3). The heading takes focus when a live update removes the focused
+// row (BR5.1, NFR4.1).
+export const LOST_LINK_WARNING = "Send each link only to that guest. If you open one yourself, you'll see who they're buying for.";
+
+function lostLink({ linkRows }) {
+  const list = linkRows.length === 0
     ? html`<p data-testid="lost-link-empty">No one has joined yet.</p>`
-    : html`<form method="get" action="${basePath}/link" class="lost-link-form" data-lookup-url="${basePath}/guests" data-testid="lost-link-form">
-<div class="lost-link-row">
-<label for="lost-link-guest">Guest</label>
-<select id="lost-link-guest" name="guest" data-testid="lost-link-guest">
-${pickerGuests.map((guest) => html`<option value="${guest.guestId}">${guest.name} (${guest.email})</option>`)}
-</select>
-<button type="submit" class="button-secondary" data-testid="show-link-button">Show their link</button>
-</div>
-</form>`;
-  return html`<section class="page-section" aria-labelledby="lost-link-heading" data-testid="lost-link-section">
-<h2 id="lost-link-heading">Lost a link?</h2>
-<p class="lost-link-message status-error" role="alert" data-testid="guest-link-message"></p>
-${picker}
-<dialog class="confirm-dialog" aria-labelledby="guest-link-title" data-testid="guest-link-dialog">
-<h2 id="guest-link-title" data-testid="guest-link-title"></h2>
-${copyLink({ id: 'guest-link', label: 'Personal link', value: '', testId: 'guest-link' })}
-<p data-testid="guest-link-warning"></p>
-<div class="dialog-actions">
-<button type="button" class="button-secondary" data-testid="guest-link-dialog-cancel">Close</button>
-</div>
-</dialog>
+    : html`<p class="lost-link-warning" data-testid="lost-link-warning">${LOST_LINK_WARNING}</p>
+<ol class="question-list guest-link-list" data-testid="guest-link-list">
+${linkRows.map((row, index) => html`<li class="question-row guest-link-row" data-guest-id="${row.guestId}" data-testid="guest-link-row">
+<span class="question-number" aria-hidden="true">${index + 1}</span>
+<p class="guest-link-name">${row.name} (${row.email})</p>
+${copyLink({ id: `guest-link-${index + 1}`, label: `${row.name}'s personal link`, value: row.link, testId: `guest-link-${index + 1}` })}
+</li>`)}
+</ol>`;
+  return html`<section class="page-section" aria-labelledby="lost-link-heading" data-testid="lost-link-section" data-live-part="lost-link">
+<h2 id="lost-link-heading" tabindex="-1">Lost a link?</h2>
+${list}
 </section>`;
 }
 
@@ -222,7 +217,8 @@ function drawBar({ basePath, count, missingCount, drawn }) {
 ${startDrawDialog({ basePath, count, missingCount })}`,
     locked: ''
   }[state];
-  return html`<section class="draw-bar" aria-label="Draw" data-testid="draw-bar">
+  // U5 BR5.1: a live part; its state tells the live update a draw happened.
+  return html`<section class="draw-bar" aria-label="Draw" data-testid="draw-bar" data-live-part="draw-bar" data-draw-state="${state}">
 <p id="draw-status" class="draw-status" role="status" data-testid="draw-status">${statusText}</p>
 ${control}
 </section>`;
@@ -234,7 +230,7 @@ export function renderOrganizer({
   eventLink,
   basePath,
   names = [],
-  pickerGuests = [],
+  linkRows = [],
   questions = [],
   answeredIds = new Set(),
   joined = false,
@@ -251,12 +247,14 @@ ${copyLink({ id: 'organizer-link', label: 'Organizer link — keep this private'
 ${copyLink({ id: 'event-link', label: 'Event link — share with guests', value: eventLink, testId: 'event-link' })}
 </section>
 <section class="page-section" aria-labelledby="who-joined-heading">
+<div class="who-joined" data-live-part="who-joined">
 ${whoJoined(names)}
+</div>
 ${takePart({ event, joined, basePath, drawn })}
 </section>
 ${expectations({ event, basePath, drawn })}
 ${questionsSection({ questions, answeredIds, basePath, drawn })}
-${lostLink({ basePath, pickerGuests })}
+${lostLink({ linkRows })}
 ${afterTheParty({ basePath, guestCount: names.length })}
 ${drawBar({ basePath, count: names.length, missingCount, drawn })}`;
   return layout({ title: `${event.name} — Organizer`, eventName: event.name, body, mainClass: 'page-main--draw-bar' });

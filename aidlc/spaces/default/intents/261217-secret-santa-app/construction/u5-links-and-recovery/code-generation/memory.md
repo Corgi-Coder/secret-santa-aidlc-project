@@ -10,6 +10,8 @@
 - 2026-12-23T00:00:00Z — Step 4 Green added only a listener-only isHostRequest so the Access test passed; the full check waited for its own Red at Step 6.
 
 ## Deviations
+
+- 2026-12-23: In the real-browser check, the conductor found the list showed no numbers, because card rows hide the ol's markers. Each row now carries a .question-number column like the question rows, written test-first. Two layout tests changed with it.
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 - 2026-12-23T00:00:00Z — changed a second earlier test, test/u2/who-joined.test.js: it asserted no email anywhere on S2, which AC6.1.2 ("name (email)" in the picker) contradicts; narrowed to "no email outside the picker" and added a check that the picker shows each guest as name (email).
 - 2026-12-23T00:00:00Z — an empty guest id in the JSON lookup path answers S7a (404 HTML), not 404 JSON: matchRoute never matches an empty segment, so the route is not reached.

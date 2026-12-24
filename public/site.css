@@ -1,9 +1,15 @@
 /* Secret Santa: refined-mockups palette and layout (design-system-mapping.md).
-   One column, relative units, visible focus, long words wrap (NFR4, NFR5). */
+   One column, relative units, visible focus, long words wrap (NFR4, NFR5).
+   U5 revision 2, BR6.1: the holiday theme. Deep red and pine green accents,
+   a candy-stripe band drawn as a background layer on the header and cards,
+   and marks before headings that screen readers skip. CSS only: nothing is
+   loaded from outside and nothing moves (NFR4.2). */
 
 :root {
-  --color-bg: #fffbf5;
+  --color-snow: #f3f7f4; /* BR6.1: pale green-grey page tint */
+  --color-bg: var(--color-snow);
   --color-surface: #ffffff;
+  --color-stripe-light: #ffffff; /* BR6.1: the stripe's white */
   --color-text: #2b2b2b;
   --color-text-muted: #5a5a5a;
   --color-red: #a4161a;
@@ -40,11 +46,28 @@ h1 {
   font-size: 1.75rem;
   line-height: 1.25;
   margin: 0 0 1rem;
+  color: var(--color-red); /* BR6.1 */
 }
 
 h2 {
   font-size: 1.25rem;
   margin: 1.5rem 0 0.5rem;
+  color: var(--color-green); /* BR6.1 */
+}
+
+/* BR6.1, NFR4.1: a gift before h1 and a snowflake before section headings,
+   with empty alternative text so screen readers skip them. */
+h1::before {
+  content: "\1F381" / "";
+  color: var(--color-green);
+  margin-right: 0.4em;
+}
+
+.page-section > h2::before,
+.who-joined > h2::before {
+  content: "\2744" / "";
+  color: var(--color-green);
+  margin-right: 0.4em;
 }
 
 a {
@@ -71,13 +94,17 @@ a {
   top: 0.5rem;
 }
 
+/* BR6.1, R-01: the candy stripe is a 6 px background layer along the top,
+   in front of the element's own color, so rounded corners and borders stay;
+   padding-top grows by 6 px to make room for it. */
 .site-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
-  background: var(--color-red);
+  padding-top: calc(0.75rem + 6px);
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-red);
   color: var(--color-on-red);
   font-weight: bold;
 }
@@ -93,9 +120,10 @@ a {
 }
 
 .page-section {
-  background: var(--color-surface);
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-surface);
   border-radius: var(--radius);
   padding: 0.5rem 1rem 1rem;
+  padding-top: calc(0.5rem + 6px);
   margin-bottom: 1.5rem;
 }
 
@@ -401,6 +429,12 @@ button:disabled {
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
+  /* BR6.1: each row is a card with the candy stripe */
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+  padding-top: calc(0.5rem + 6px);
 }
 
 .question-row .save-status {
@@ -457,7 +491,8 @@ button:disabled {
   border: 0;
   border-radius: var(--radius);
   padding: 1.5rem;
-  background: var(--color-surface);
+  padding-top: calc(1.5rem + 6px);
+  background: repeating-linear-gradient(45deg, var(--color-red) 0 8px, var(--color-stripe-light) 8px 16px) top / 100% 6px no-repeat, var(--color-surface);
   color: var(--color-text);
 }
 
@@ -477,33 +512,38 @@ button:disabled {
   margin-top: 1.5rem;
 }
 
-/* ---- U5 "Lost a link?" and the hosting-computer page (C-06, NFR5.1) ---- */
+/* ---- U5 "Lost a link?" and the hosting-computer page (C-02, NFR5.1) ---- */
 
-/* Guest [select] [Show their link] on one row when there is room */
-.lost-link-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
+/* Revision 2 (Q5): the warning, then a numbered list of guest cards styled
+   like "Questions for guests". Each row stacks its "name (email)" line over
+   the C-02 copy field, which already fits 320 px. */
+.lost-link-warning {
+  font-weight: bold;
+  color: var(--color-red);
+  margin: 0 0 0.75rem;
 }
 
-.lost-link-row label {
+/* BR1.1, Q5: numbered like the question rows; the number is its own column,
+   the ol's own markers are off because the rows are cards. */
+.question-row.guest-link-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+}
+
+.guest-link-row > .guest-link-name,
+.guest-link-row > .copy-link {
+  grid-column: 2;
+}
+
+.guest-link-name {
+  margin: 0 0 0.25rem;
+  font-weight: bold;
+}
+
+.guest-link-row .copy-link {
   margin-bottom: 0;
-}
-
-.lost-link-row select {
-  min-height: 2.75rem;
-  max-width: 100%;
-  font: inherit;
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  padding: 0 0.5rem;
-}
-
-/* The alert region takes no room until it has text */
-.lost-link-message:empty {
-  display: none;
 }
 
 .host-organizer-link summary {
@@ -567,20 +607,6 @@ button:disabled {
   .draw-bar .button-primary {
     width: 100%;
     text-align: center;
-  }
-
-  /* U5 NFR5.1: the picker stacks, full width */
-  .lost-link-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .lost-link-row select {
-    width: 100%;
-  }
-
-  .lost-link-row button {
-    width: 100%;
   }
 }
 

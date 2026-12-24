@@ -5,6 +5,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBlocks } from '../u2/helpers.js';
 import { isHostRequest } from '../../src/logic/host-check.js';
+import { createAccessBlock } from '../../src/blocks/access.js';
 
 let blocks;
 const tx = (fn) => blocks.store.inTransaction(fn);
@@ -73,6 +74,59 @@ test('organizerSecret gives none after the event is deleted (BR2.3, R-01)', () =
     blocks.event.deleteEvent();
   });
   assert.equal(blocks.access.organizerSecret(), null);
+});
+
+// Revision 2, BR1.1, NFR6.2: every live guest secret in one read.
+test('liveGuestSecrets gives a Map of guest id to live secret for every joined guest (BR1.1, NFR6.2)', () => {
+  createEvent();
+  const ana = join('Ana', 'ana@example.com');
+  const ben = join('Ben', 'ben@example.com');
+  const secrets = blocks.access.liveGuestSecrets();
+  assert.ok(secrets instanceof Map);
+  assert.deepEqual([...secrets.entries()].sort(), [
+    [ana.guest.guestId, ana.personalSecret],
+    [ben.guest.guestId, ben.personalSecret]
+  ].sort());
+});
+
+test('liveGuestSecrets leaves out a withdrawn guest; after a rejoin the new secret is there and the old one is not (BR1.1, BR1.4)', () => {
+  createEvent();
+  const first = join('Ana', 'ana@example.com');
+  const ben = join('Ben', 'ben@example.com');
+  tx(() => blocks.guests.removeGuest(first.guest.guestId));
+  assert.deepEqual([...blocks.access.liveGuestSecrets().keys()], [ben.guest.guestId]);
+  const again = join('Ana', 'ana@example.com');
+  const secrets = blocks.access.liveGuestSecrets();
+  assert.equal(secrets.get(again.guest.guestId), again.personalSecret);
+  assert.ok(![...secrets.values()].includes(first.personalSecret), 'the old secret is not live');
+  assert.equal(secrets.size, 2);
+});
+
+test('liveGuestSecrets is an empty Map with no guests, and never holds the organizer secret (BR1.1, NFR1.2)', () => {
+  assert.equal(blocks.access.liveGuestSecrets().size, 0, 'no event');
+  const organizer = createEvent();
+  const secrets = blocks.access.liveGuestSecrets();
+  assert.ok(secrets instanceof Map);
+  assert.equal(secrets.size, 0);
+  join('Ana', 'ana@example.com');
+  assert.ok(![...blocks.access.liveGuestSecrets().values()].includes(organizer));
+});
+
+test('liveGuestSecrets makes one store read and no write (NFR6.2, NFR7.2)', () => {
+  createEvent();
+  for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) {
+    join(name, `${name.toLowerCase()}@example.com`);
+  }
+  const calls = [];
+  const counting = new Proxy(blocks.store, {
+    get(target, key) {
+      const value = target[key];
+      return typeof value === 'function' ? (...args) => { calls.push(key); return value.apply(target, args); } : value;
+    }
+  });
+  const access = createAccessBlock({ store: counting, random: { bytes: () => Buffer.alloc(16) }, now: () => '' });
+  assert.equal(access.liveGuestSecrets().size, 4);
+  assert.deepEqual(calls, ['all']);
 });
 
 test('access.isHostRequest gives the same answers as the pure function (BR2.1)', () => {

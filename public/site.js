@@ -171,7 +171,9 @@ function wireDialog(dialog, prefix, { onCancel, onConfirm }) {
 // W3, BR1.2, C-01: saved when focus leaves the field, if it changed.
 function wireExpectations(doc, net) {
   const field = byTestId(doc, 'gift-expectations-input');
-  if (!field) {
+  // S1 Create event has this field too, with no save address: it is sent
+  // with the form, never auto-saved (owner's by-hand check, 2026-12-23).
+  if (!field || !field.hasAttribute('data-save-url')) {
     return;
   }
   const statusEl = field.closest('[data-save-scope]')?.querySelector('[data-save-status]');
@@ -401,9 +403,11 @@ function wireDeleteEvent(doc) {
 // scripts run; it is there only in the ready bar (too few or locked: nothing
 // to wire). Cancel is focused first; Cancel or Escape sends nothing and puts
 // focus back on the link (AC4.2.2, AC4.2.3, NFR4.1). No text is changed.
-function wireDraw(doc) {
-  const link = byTestId(doc, 'start-draw-button');
-  const dialogEl = byTestId(doc, 'start-draw-dialog');
+// U5 revision 2, BR5.1: `root` is the page, or a draw bar the live update
+// has just swapped in.
+function wireDraw(root) {
+  const link = byTestId(root, 'start-draw-button');
+  const dialogEl = byTestId(root, 'start-draw-dialog');
   if (!link || !dialogEl || typeof dialogEl.showModal !== 'function') {
     return; // the link's own confirmation page still works (BR2.3)
   }
@@ -419,72 +423,209 @@ function wireDraw(doc) {
   });
 }
 
-// U5 W1, BR1.3, C-06: "Lost a link?". The wording mirrors
-// src/pages/guest-link.js. Name and link go in as plain text (textContent,
-// value), never as markup (NFR3.1).
-const NOT_IN_EVENT = 'That guest is no longer in the event. Reload the page to see who has joined.';
-const LINK_FAILED = "Couldn't get the link. Try again.";
+// ---- Live organizer page (U5 revision 2: W2, BR5.1, NFR9.1, NFR12.2) ------
 
-// Show their link fetches the chosen guest's link and opens the dialog with
-// focus on the link field; Close or Escape empties it, so the personal link
-// does not stay in the page, and returns focus to the button (NFR4.1, R-06).
-// A 404 or any failure is said in the section's alert. Without showModal
-// nothing is caught, so the GET form opens the no-script page (BR1.4).
-function wireGuestLink(doc, net) {
-  const form = byTestId(doc, 'lost-link-form');
-  const dialogEl = byTestId(doc, 'guest-link-dialog');
-  if (!form || !dialogEl || typeof dialogEl.showModal !== 'function') {
+// The S2 parts the server marks with data-live-part, in page order.
+export const LIVE_PARTS = ['who-joined', 'lost-link', 'draw-bar'];
+
+// BR5.1, pure: for each part, `replace` when the answer's server HTML
+// differs from the baseline (the server HTML last taken for it), `keep` when
+// it is the same or missing, and `skip` for a changed draw bar while focus
+// is inside it or its dialog is open (tried again next time). "Lost a link?"
+// is replaced even with focus inside, since focus is restored. `next.drawn`
+// says the answer's draw bar is locked; with this page not drawn, that
+// reloads the page instead (the draw locks much of S2).
+export function planLiveUpdate({ baseline, next, focusInside, dialogOpen, drawnNow }) {
+  const reload = next.drawn === true && !drawnNow;
+  const actionFor = (part) => {
+    const html = next[part];
+    if (reload || typeof html !== 'string' || html === baseline[part]) {
+      return 'keep';
+    }
+    return part === 'draw-bar' && (focusInside === part || dialogOpen) ? 'skip' : 'replace';
+  };
+  return { ...Object.fromEntries(LIVE_PARTS.map((part) => [part, actionFor(part)])), reload };
+}
+
+export const LIVE_INTERVAL_MS = 10000; // BR5.1
+export const LIVE_TIMEOUT_MS = 8000; // R-03: a hung check is aborted
+
+// Parts are found only by these fixed selectors, never by typed text (NFR3.1).
+const liveSelector = (part) => `[data-live-part="${part}"]`;
+
+// R-04: the server HTML of each part as the page was sent, taken before any
+// other wiring changes the page; null when the page has no live part.
+export function takeLiveBaseline(doc) {
+  if (!doc.querySelector('[data-live-part]')) {
+    return null;
+  }
+  const baseline = {};
+  for (const part of LIVE_PARTS) {
+    const element = doc.querySelector(liveSelector(part));
+    if (element) {
+      baseline[part] = element.outerHTML;
+    }
+  }
+  return baseline;
+}
+
+// BR1.3, C-02: each Copy inside `root` gets its own listener. start() runs
+// it on the whole page; the live update on each swapped part only, so no
+// button is wired twice (R-02).
+export function wireCopyButtons(root, clipboard) {
+  for (const button of root.querySelectorAll('.copy-button')) {
+    button.addEventListener('click', () => copyLink(button, clipboard));
+  }
+}
+
+// BR5.1: which control in a "Lost a link?" row had focus, by the row's
+// data-guest-id (read with getAttribute, compared as a string, never put in
+// a selector), so the same control in that guest's new row can take it.
+function noteRowFocus(part, active) {
+  if (!part.contains(active) || active === part) {
+    return null;
+  }
+  const row = active.closest('[data-guest-id]');
+  if (!row) {
+    return { guestId: null };
+  }
+  return { guestId: row.getAttribute('data-guest-id'), control: active.matches('.copy-button') ? '.copy-button' : 'input' };
+}
+
+function restoreRowFocus(fresh, noted) {
+  const row = noted.guestId === null
+    ? null
+    : [...fresh.querySelectorAll('[data-guest-id]')].find((item) => item.getAttribute('data-guest-id') === noted.guestId);
+  const target = row?.querySelector(noted.control) ?? fresh.querySelector('h2');
+  target?.focus();
+}
+
+// U5 revision 2, W2, BR5.1, NFR6.2, NFR9.1: while S2 is visible, read it
+// again every 10 s at its own address and swap in Who has joined, "Lost a
+// link?" and the draw bar when their server HTML changed. One check at a
+// time; none while hidden; one at once when shown again. A 404 (the event
+// was deleted) or a newly drawn answer reloads; any other failure changes
+// nothing and the next check tries again. The answer is parsed by an inert
+// parser and its parts moved in with importNode and replaceWith: no markup
+// is built and innerHTML is never set (NFR3.1).
+// net: { fetchFn, reload, parseHtml, path, abort, clipboard };
+// clock: { setTimeout, clearTimeout }.
+export function wireLiveUpdate(doc, net, clock, baseline = takeLiveBaseline(doc)) {
+  if (!baseline) {
     return;
   }
-  const select = byTestId(form, 'lost-link-guest');
-  const button = byTestId(form, 'show-link-button');
-  const message = byTestId(doc, 'guest-link-message');
-  const title = byTestId(dialogEl, 'guest-link-title');
-  const input = byTestId(dialogEl, 'guest-link-input');
-  const warning = byTestId(dialogEl, 'guest-link-warning');
-  const copyStatus = byTestId(dialogEl, 'guest-link-copy-status');
-  const lookupUrl = form.getAttribute('data-lookup-url');
-  const dialog = wireDialog(dialogEl, 'guest-link-dialog', {
-    onCancel: () => {
-      input.value = '';
-      title.textContent = '';
-      warning.textContent = '';
-      if (copyStatus) {
-        copyStatus.textContent = '';
-      }
-      return button;
-    }
-  });
+  let timer = null;
+  let running = false;
+  let stopped = false;
+  const visible = () => doc.visibilityState !== 'hidden';
+  const current = (part) => doc.querySelector(liveSelector(part));
 
-  // Answers { name, link } from the lookup, or the alert text to show.
-  const lookUp = async (guestId) => {
-    let response;
-    try {
-      response = await net.fetchFn(`${lookupUrl}/${encodeURIComponent(guestId)}/link`, { headers: { accept: 'application/json' } });
-    } catch {
-      return LINK_FAILED;
-    }
-    if (response.status === 404) {
-      return NOT_IN_EVENT;
-    }
-    const data = response.status === 200 ? await response.json().catch(() => null) : null;
-    return typeof data?.name === 'string' && typeof data?.link === 'string' ? data : LINK_FAILED;
+  const stop = () => {
+    stopped = true;
+    net.reload();
   };
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    message.textContent = '';
-    const found = await lookUp(select.value);
-    if (typeof found === 'string') {
-      message.textContent = found;
+  const apply = (parsed) => {
+    const next = {};
+    const fresh = {};
+    for (const part of LIVE_PARTS) {
+      const element = parsed?.querySelector?.(liveSelector(part));
+      if (element) {
+        fresh[part] = element;
+        next[part] = element.outerHTML;
+      }
+    }
+    next.drawn = fresh['draw-bar']?.getAttribute('data-draw-state') === 'locked';
+    const active = doc.activeElement;
+    const bar = current('draw-bar');
+    const plan = planLiveUpdate({
+      baseline,
+      next,
+      focusInside: LIVE_PARTS.find((part) => current(part)?.contains(active)) ?? null,
+      dialogOpen: bar?.querySelector('dialog')?.open === true,
+      drawnNow: bar?.getAttribute('data-draw-state') === 'locked'
+    });
+    if (plan.reload) {
+      stop();
       return;
     }
-    title.textContent = `${found.name}'s personal link`;
-    input.value = found.link;
-    warning.textContent = `Send this only to ${found.name}. If you open it yourself, you'll see who ${found.name} is buying for.`;
-    dialog.show();
-    input.focus();
+    for (const part of LIVE_PARTS) {
+      const old = current(part);
+      if (plan[part] !== 'replace' || !old) {
+        continue;
+      }
+      const noted = part === 'lost-link' ? noteRowFocus(old, active) : null;
+      const swapped = doc.importNode(fresh[part], true);
+      old.replaceWith(swapped);
+      baseline[part] = next[part];
+      if (part === 'lost-link') {
+        wireCopyButtons(swapped, net.clipboard);
+        if (noted) {
+          restoreRowFocus(swapped, noted);
+        }
+      }
+      if (part === 'draw-bar') {
+        wireDraw(swapped);
+      }
+    }
+  };
+
+  const checkOnce = async () => {
+    const controller = net.abort();
+    const abortTimer = clock.setTimeout(() => controller.abort(), LIVE_TIMEOUT_MS);
+    let text;
+    try {
+      const response = await net.fetchFn(net.path(), {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { accept: 'text/html' },
+        signal: controller.signal
+      });
+      if (response.status === 404) {
+        stop();
+        return;
+      }
+      if (response.status !== 200) {
+        return;
+      }
+      text = await response.text();
+    } catch {
+      return; // NFR9.1: a failed or aborted check is silent
+    } finally {
+      clock.clearTimeout(abortTimer);
+    }
+    apply(net.parseHtml(text));
+  };
+
+  const schedule = () => {
+    clock.clearTimeout(timer);
+    timer = !stopped && visible() ? clock.setTimeout(check, LIVE_INTERVAL_MS) : null;
+  };
+
+  async function check() {
+    timer = null;
+    if (running || stopped || !visible()) {
+      return;
+    }
+    running = true;
+    try {
+      await checkOnce();
+    } catch {
+      // NFR9.1: an odd answer leaves the page as it is
+    } finally {
+      running = false;
+      schedule();
+    }
+  }
+
+  doc.addEventListener('visibilitychange', () => {
+    clock.clearTimeout(timer);
+    timer = null;
+    if (visible()) {
+      check();
+    }
   });
+  schedule();
 }
 
 export function startOrganizer(doc, net) {
@@ -493,7 +634,6 @@ export function startOrganizer(doc, net) {
   wireQuestions(doc, net);
   wireDeleteEvent(doc);
   wireDraw(doc);
-  wireGuestLink(doc, net);
 }
 
 // ---- My entry, S5 (U3: W3, W5, BR2.1, BR2.4, BR2.5, BR3.1, C-04) -----------
@@ -562,6 +702,8 @@ export function startEntry(doc, net) {
 }
 
 export function start(doc, nav, win) {
+  // U5 revision 2, R-04: the live parts' server HTML, before any wiring.
+  const liveBaseline = takeLiveBaseline(doc);
   const net = {
     fetchFn: (url, init) => win.fetch(url, init),
     reload: () => win.location.reload()
@@ -572,14 +714,24 @@ export function start(doc, nav, win) {
   for (const form of doc.querySelectorAll('form')) {
     form.addEventListener('submit', handleSubmit);
   }
-  for (const button of doc.querySelectorAll('.copy-button')) {
-    button.addEventListener('click', () => copyLink(button, nav.clipboard));
-  }
+  wireCopyButtons(doc, nav.clipboard);
   win.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       restoreButtons(doc);
     }
   });
+  if (liveBaseline) {
+    wireLiveUpdate(doc, {
+      ...net,
+      parseHtml: (text) => new win.DOMParser().parseFromString(text, 'text/html'),
+      path: () => win.location.pathname,
+      abort: () => new win.AbortController(),
+      clipboard: nav.clipboard
+    }, {
+      setTimeout: (fn, ms) => win.setTimeout(fn, ms),
+      clearTimeout: (id) => win.clearTimeout(id)
+    }, liveBaseline);
+  }
 }
 
 if (typeof document !== 'undefined') {

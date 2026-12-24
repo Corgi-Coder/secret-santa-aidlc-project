@@ -66,12 +66,13 @@ test('localhost on the bound port works the same (BR2.1)', async () => {
   assert.ok(response.body.includes('Opened on the hosting computer.'));
 });
 
-test('with no event: "No event has been set up yet." and Create an event linking to the base address (BR2.3)', async () => {
+// Owner, 2026-12-23: the link is this computer's main port, so it works with Funnel off.
+test('with no event: "No event has been set up yet." and Create an event linking to this computer\'s main port (BR2.3)', async () => {
   const response = await hostGet(app);
   assert.equal(response.status, 200);
   const page = response.body;
   assert.match(page, /data-testid="host-no-event"[^>]*>No event has been set up yet\.</);
-  assert.match(page, new RegExp(`<a href="${TEST_BASE_URL}/" data-testid="create-event-link">Create an event</a>`));
+  assert.match(page, new RegExp(`<a href="http://127.0.0.1:${new URL(app.mainUrl).port}/" data-testid="create-event-link">Create an event</a>`));
   assert.ok(!page.includes('/o/'));
   assert.equal(response.headers['referrer-policy'], 'no-referrer');
 });

@@ -38,11 +38,17 @@ export const matchCount = (app) => app.store.get('SELECT COUNT(*) AS n FROM "mat
 
 const PAIRING_WORDS = ['buys for', 'gives to', '→', 'buying'];
 
+// U5 revision 2 (Q5 = A): S2's one fixed warning above the link list. It
+// says "… who they're buying for." by design and names no guest, so the
+// no-pairing check sets aside exactly this paragraph and nothing else.
+const LOST_LINK_WARNING =
+  '<p class="lost-link-warning" data-testid="lost-link-warning">Send each link only to that guest. If you open one yourself, you\'ll see who they\'re buying for.</p>';
+
 // NFR1.1 (security-design.md Pattern 3): no "buying for", no match test id,
 // and no list item, paragraph or table row that holds a pairing word and two
 // guest names.
 export function assertNoPairings(html, names) {
-  const page = decode(html);
+  const page = decode(html).replace(LOST_LINK_WARNING, '');
   assert.ok(!page.includes('buying for'), 'no "buying for" on the page');
   assert.ok(!page.includes('data-testid="match'), 'no match test id on the page');
   const elements = page.match(/<(li|p|tr)\b[^>]*>[\s\S]*?<\/\1>/g) ?? [];

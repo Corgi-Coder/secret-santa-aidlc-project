@@ -18,8 +18,8 @@ ${copyLink({ id: 'organizer-link', label: 'Organizer link — keep this private'
 }
 
 // BR2.3 (new wording): no event yet; the start page creates one.
-export function renderHostNoEvent({ baseUrl }) {
+export function renderHostNoEvent({ createUrl }) {
   const body = html`<h1 data-testid="host-no-event">No event has been set up yet.</h1>
-<p><a href="${baseUrl}/" data-testid="create-event-link">Create an event</a></p>`;
+<p><a href="${createUrl}/" data-testid="create-event-link">Create an event</a></p>`;
   return layout({ title: 'No event yet', body });
 }

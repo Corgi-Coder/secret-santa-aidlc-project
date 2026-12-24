@@ -17,9 +17,11 @@ test('the hosting-computer address names the port it is given (the bound port)',
   assert.equal(second, 'On this computer you can also open http://127.0.0.1:54321/organizer');
 });
 
-test('with no event: one line saying none is set up and where to create one (BR3.1)', () => {
-  assert.deepEqual(startupLines({ baseUrl: BASE, hostPort: 8081, organizerSecret: null }), [`No event is set up yet. Create one at ${BASE}/`]);
-  assert.deepEqual(startupLines({ baseUrl: BASE, hostPort: 8081, organizerSecret: undefined }), [`No event is set up yet. Create one at ${BASE}/`]);
+// Owner, 2026-12-23: the create address is this computer's main port, so it
+// works with Funnel off.
+test('with no event: one line saying none is set up and where to create one on this computer (BR3.1)', () => {
+  assert.deepEqual(startupLines({ baseUrl: BASE, mainPort: 8080, hostPort: 8081, organizerSecret: null }), ['No event is set up yet. Create one at http://127.0.0.1:8080/']);
+  assert.deepEqual(startupLines({ baseUrl: BASE, mainPort: 54320, hostPort: 8081, organizerSecret: undefined }), ['No event is set up yet. Create one at http://127.0.0.1:54320/']);
 });
 
 test('no line names the database, the log or any secret when there is no event (NFR11.1)', () => {

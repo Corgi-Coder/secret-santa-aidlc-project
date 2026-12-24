@@ -232,6 +232,22 @@ test('leaving the expectations shows "Saving…" then "Saved ✓" in the section
   assert.deepEqual(calls, [{ url: '/o/S/expectations', method: 'PATCH', body: { value: 'Spend about $30.' }, headers: { 'content-type': 'application/json' } }]);
 });
 
+// Found in the owner's by-hand check (2026-12-23): S1 Create event has a
+// gift-expectations field with the same testid but no save address. Leaving
+// it sent PATCH /null, got 404 and reloaded the page, wiping the form.
+test('the create page\'s gift-expectations field is not auto-saved, so leaving it never reloads the form (US1.1, BR5.3)', async () => {
+  const field = el('textarea', { 'data-testid': 'gift-expectations-input' });
+  const doc = el('body', {}, [el('form', { 'data-testid': 'create-event-form' }, [field])]);
+  const network = fakeFetch(() => ({ status: 404, data: null }));
+  const reloads = [];
+  startOrganizer(doc, { fetchFn: network.fetchFn, reload: () => reloads.push('reload') });
+  field.value = 'About $20';
+  fire(field, 'blur');
+  await settle();
+  assert.deepEqual(network.calls, []);
+  assert.deepEqual(reloads, []);
+});
+
 test('an unchanged value sends nothing (performance-design.md)', async () => {
   const { doc, calls } = setUp();
   fire(byTestId(doc, 'gift-expectations-input'), 'blur');

@@ -111,7 +111,7 @@ Where a check ran: every test runs in Node. Page-script behaviour is checked wit
 | AC5.1.2 | Covered |  | u1-walking-skeleton: test/u1/personal-link.test.js |
 | AC5.1.3 | Covered |  | u1-walking-skeleton: test/u1/personal-link.test.js |
 | AC5.1.4 | Covered |  | u1-walking-skeleton: test/u1/security.test.js |
-| AC6.1.1 | Covered |  | u5-links-and-recovery: test/u5/link-lookup.test.js |
+| AC6.1.1 | Covered |  | u5-links-and-recovery: test/u5/lost-link.test.js |
 | AC6.1.2 | Covered |  | u5-links-and-recovery: test/u5/lost-link.test.js |
 | AC6.1.3 | Covered |  | u5-links-and-recovery: test/u5/lost-link.test.js |
 | AC6.2.1 | Covered |  | u5-links-and-recovery: test/u5/host-page.test.js |

@@ -13,6 +13,8 @@
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
+- 2026-12-23T23:50:00Z — Reopened after the owner's by-hand check. The draw bar is swapped whole and re-wired (its control changes kind), not text-patched; a drawn answer reloads the page. Copy moves to one delegated listener so swapped rows work. The live update reads S2 itself through an inert DOMParser document: no markup from values, one escaped rendering path.
+- 2026-12-23T23:58:00Z — Review iteration 1 NOT-READY: R-01 (Major) border-image loses rounded corners and side borders, so the stripe is a background band; R-02 (Major) a delegated Copy listener on main would break existing start() tests, so per-button wiring stays and swapped parts are wired; R-03 8 s abort on each check; R-04 baseline is the browser serialization taken before other wiring, and per-row Copy test ids. Contrast pairs all pass (lowest 6.38:1).
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->

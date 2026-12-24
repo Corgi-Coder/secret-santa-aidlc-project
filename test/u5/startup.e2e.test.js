@@ -1,8 +1,9 @@
 // Start-up and end to end (BR3.1, NFR11.2, NFR7.1; observability-design.md):
 // the real src/server.js as a child process. A fresh start says no event is
 // set up; after an event exists, a restart prints the organizer link and
-// the hosting-computer address, the host page shows the same link, a lookup
-// gives a working personal link, and /organizer on the main port is S7a.
+// the hosting-computer address, the host page shows the same link, a row of
+// S2's link list gives a working personal link (revision 2), and /organizer
+// on the main port is S7a.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -123,16 +124,16 @@ test('start-up lines, restart, host page, lookup and the main-port /organizer, e
   assert.ok(decode(hostPage.body).includes('Opened on the hosting computer.'));
   assert.equal(valueOf(hostPage.body, 'organizer-link-input'), organizerLink);
 
-  // 4. On S2, the lookup for a guest gives a link that opens their entry.
+  // 4. On S2, Ana's row in "Lost a link?" holds a link that opens her entry
+  // (revision 2, BR1.1: the list replaces the lookup).
   const s2 = await (await fetch(organizerLink)).text();
-  const firstOption = s2.match(/<option value="([^"]+)">Ana Alpha \(ana@example\.com\)<\/option>/);
-  assert.ok(firstOption, 'Ana is in the picker');
-  const lookup = await fetch(`${organizerLink}/guests/${firstOption[1]}/link`, { headers: { 'sec-fetch-site': 'same-origin' } });
-  assert.equal(lookup.status, 200);
-  const { name, link } = await lookup.json();
-  assert.equal(name, 'Ana Alpha');
+  const row = s2.match(/<li class="question-row guest-link-row"[^>]*>\s*<span class="question-number" aria-hidden="true">\d+<\/span>\s*<p class="guest-link-name">Ana Alpha \(ana@example\.com\)<\/p>[\s\S]*?<\/li>/)?.[0];
+  assert.ok(row, 'Ana has a row in the list');
+  const link = row.match(/<input id="guest-link-\d+" type="text" readonly value="([^"]+)"/)?.[1];
+  assert.ok(link?.startsWith(`${baseUrl}/p/`), link);
   const entry = await (await fetch(link)).text();
   assert.ok(entry.includes('value="Ana Alpha"'), 'the link opens her entry');
+  assert.equal((await fetch(`${organizerLink}/guests/x/link`)).status, 404, 'the old lookup address is gone');
 
   // 5. /organizer on the main port is S7a.
   const mainOrganizer = await fetch(`${baseUrl}/organizer`);

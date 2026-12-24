@@ -6,7 +6,7 @@ Inputs: `inception/domain-design/components.md` (entity ownership), `inception/c
 entities:
   - name: Guest
     owner: Guests
-    description: Read by U5 to fill the guest picker (name, email) and to name the guest in the personal-link dialog (as built).
+    description: Read by U5 to fill the "Lost a link?" numbered list (name, email and each guest's live secret), as built.
     identifier: guestId
     attributes:
       - { name: guestId, type: text, required: true, unique: true }
@@ -41,7 +41,7 @@ entities:
 
 ## Summary
 
-- Guest and LinkSecret are read only. The picker needs every Guest's id, name and email; the dialog needs one Guest's name and its live guest secret.
+- Guest and LinkSecret are read only. The numbered list needs every Guest's id, name, email and live guest secret (revised 2026-12-23, Q5).
 - A personal link is the base address, `/p/` and the guest's live secret, built the same way as on S4. The organizer link is the base address, `/o/` and the organizer secret, as on S2.
 - RequestFacts is never written anywhere: not to the data file, not to the error log.
 - No stored-data change, so no upgrade step is needed (C3 rule).
