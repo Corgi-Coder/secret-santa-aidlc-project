@@ -2,7 +2,7 @@
 // BR5.3, BR5.6). Every value goes into a page through `html`; a value skips
 // escaping only when it is itself the output of `html`.
 
-import { christmasCountdown } from '../logic/whimsy.js';
+import { christmasCountdown, eventCountdown } from '../logic/whimsy.js';
 
 const ENTITIES ={ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -50,9 +50,12 @@ export function html(strings, ...values) {
 // are decoration: the mascot is hidden from screen readers.
 // Owner request 2026-12-24: one hidden, drawn elf that site.js moves onto a
 // striped edge now and then; decoration, hidden from screen readers.
-export function layout({ title, eventName, body, mainClass, today = new Date() }) {
+// Owner request 2026-12-24: with a party date (`eventDate`), an event
+// countdown follows the Christmas one.
+export function layout({ title, eventName, eventDate = null, body, mainClass, today = new Date() }) {
   const mainClasses = ['page-main', mainClass].filter(Boolean).join(' ');
   const countdown = christmasCountdown(today);
+  const partyCountdown = eventCountdown({ name: eventName, eventDate }, today);
   return html`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -69,6 +72,7 @@ export function layout({ title, eventName, body, mainClass, today = new Date() }
 ${eventName ? html`<span class="header-event-name">${eventName}</span>` : ''}
 </header>
 ${countdown ? html`<p class="countdown" data-testid="countdown"><span aria-hidden="true">🎄</span> ${countdown}</p>` : ''}
+${partyCountdown ? html`<p class="countdown countdown-event" data-testid="event-countdown"><span aria-hidden="true">🎁</span> ${partyCountdown}</p>` : ''}
 <main id="main" class="${mainClasses}" tabindex="-1">
 ${body}
 </main>

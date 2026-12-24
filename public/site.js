@@ -169,8 +169,10 @@ function wireDialog(dialog, prefix, { onCancel, onConfirm }) {
 }
 
 // W3, BR1.2, C-01: saved when focus leaves the field, if it changed.
-function wireExpectations(doc, net) {
-  const field = byTestId(doc, 'gift-expectations-input');
+// Owner request 2026-12-24: the party date saves the same way, also when a
+// date is picked.
+function wireExpectations(doc, net, testId = 'gift-expectations-input', events = ['blur']) {
+  const field = byTestId(doc, testId);
   // S1 Create event has this field too, with no save address: it is sent
   // with the form, never auto-saved (owner's by-hand check, 2026-12-23).
   if (!field || !field.hasAttribute('data-save-url')) {
@@ -189,7 +191,9 @@ function wireExpectations(doc, net) {
       }
     });
   });
-  field.addEventListener('blur', () => trigger('blur'));
+  for (const name of events) {
+    field.addEventListener(name, () => trigger(name));
+  }
 }
 
 // W5, BR4.1, BR4.3, C-08: the choice saves at once; No after joining asks
@@ -731,6 +735,7 @@ export function wireUnwrap(doc, { clock, reducedMotion, audio }) {
 
 export function startOrganizer(doc, net) {
   wireExpectations(doc, net);
+  wireExpectations(doc, net, 'event-date-input', ['change', 'blur']);
   wireTakePart(doc, net);
   wireQuestions(doc, net);
   wireDeleteEvent(doc);

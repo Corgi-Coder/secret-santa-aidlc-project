@@ -1,5 +1,7 @@
 // Guests block: joining, answers and removal (contract C2 guests, BR3.x).
-// Owns the guest and answer tables.
+// Owns the guest and answer tables. Owner request 2026-12-24: every query is
+// limited to `scope.eventId` (src/scope.js), and an email is unique within
+// its event only.
 import { makeUniqueToken } from './access.js';
 import { validateJoinInput, validateField, emailKey } from '../logic/validate.js';
 import { parseFieldName } from '../logic/entry.js';
@@ -28,21 +30,21 @@ function toGuest(row) {
   };
 }
 
-export function createGuestsBlock({ store, random, now, event, access }) {
+export function createGuestsBlock({ store, random, now, event, access, scope = { eventId: null } }) {
   const guestIdTaken = (id) => store.get('SELECT 1 AS taken FROM guest WHERE guest_id = ?', id) !== undefined;
   const answerIdTaken = (id) => store.get('SELECT 1 AS taken FROM answer WHERE answer_id = ?', id) !== undefined;
   const drawnRefusal = () => ({ kind: 'not-allowed', reason: 'drawn', message: JOIN_CLOSED_MESSAGE });
   const getGuest = (guestId) => {
-    const row = store.get('SELECT * FROM guest WHERE guest_id = ?', guestId);
+    const row = store.get('SELECT * FROM guest WHERE guest_id = ?2 AND (?1 IS NULL OR event_id = ?1)', scope.eventId, guestId);
     return row ? toGuest(row) : null;
   };
 
   const organizerGuest = () => {
-    const row = store.get('SELECT * FROM guest WHERE is_organizer = 1');
+    const row = store.get('SELECT * FROM guest WHERE is_organizer = 1 AND (?1 IS NULL OR event_id = ?1)', scope.eventId);
     return row ? toGuest(row) : null;
   };
 
-  const countGuests = () => store.get('SELECT COUNT(*) AS n FROM guest').n;
+  const countGuests = () => store.get('SELECT COUNT(*) AS n FROM guest WHERE (?1 IS NULL OR event_id = ?1)', scope.eventId).n;
 
   // U3 BR2.5: changes to an entry need an open event and the guest.
   const entryRefusal = (guestId) => {
@@ -71,7 +73,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
       store.run('UPDATE guest SET name = ? WHERE guest_id = ?', checked.value, guestId);
     } else if (target.kind === 'email') {
       const key = emailKey(checked.value);
-      if (store.get('SELECT 1 AS taken FROM guest WHERE email_key = ? AND guest_id <> ?', key, guestId)) {
+      if (store.get('SELECT 1 AS taken FROM guest WHERE email_key = ?1 AND guest_id <> ?2 AND event_id = (SELECT event_id FROM guest WHERE guest_id = ?2)', key, guestId)) {
         return { kind: 'not-allowed', reason: 'email-taken', message: NOT_SAVED_TAKEN_MESSAGE }; // BR2.3
       }
       store.run('UPDATE guest SET email = ?, email_key = ? WHERE guest_id = ?', checked.value, key, guestId);
@@ -115,7 +117,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
         return { kind: 'invalid', fields: checked.errors };
       }
       const { name, email, emailKey, answers } = checked.value;
-      if (store.get('SELECT 1 AS taken FROM guest WHERE email_key = ?', emailKey)) {
+      if (store.get('SELECT 1 AS taken FROM guest WHERE email_key = ? AND event_id = ?', emailKey, current.eventId)) {
         return { kind: 'not-allowed', reason: 'email-taken', message: EMAIL_TAKEN_MESSAGE }; // BR3.5
       }
       const guestId = makeUniqueToken(random, guestIdTaken);
@@ -175,7 +177,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
     // Organizer page and draw only; never answers.
     listGuests() {
       return store
-        .all('SELECT guest_id, name, email, is_organizer FROM guest ORDER BY joined_at, rowid')
+        .all('SELECT guest_id, name, email, is_organizer FROM guest WHERE (?1 IS NULL OR event_id = ?1) ORDER BY joined_at, rowid', scope.eventId)
         .map((row) => ({
           guestId: row.guest_id,
           name: row.name,
@@ -199,7 +201,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
       if (event.isDrawn()) {
         return drawnRefusal();
       }
-      if (!store.get('SELECT 1 AS found FROM guest WHERE guest_id = ?', guestId)) {
+      if (!getGuest(guestId)) {
         return { kind: 'not-found' };
       }
       store.run('DELETE FROM answer WHERE guest_id = ?', guestId);
@@ -212,7 +214,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
     // page orders them (logic/names.js).
     listNames() {
       return store
-        .all('SELECT name, joined_at FROM guest ORDER BY joined_at, rowid')
+        .all('SELECT name, joined_at FROM guest WHERE (?1 IS NULL OR event_id = ?1) ORDER BY joined_at, rowid', scope.eventId)
         .map((row) => ({ name: row.name, joinedAt: row.joined_at }));
     },
 
@@ -222,7 +224,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
       if (event.isDrawn()) {
         return { kind: 'not-allowed', reason: 'drawn', message: LOCKED_MESSAGE };
       }
-      store.run('DELETE FROM answer WHERE question_id = ?', questionId);
+      store.run('DELETE FROM answer WHERE question_id = ?2 AND guest_id IN (SELECT guest_id FROM guest WHERE (?1 IS NULL OR event_id = ?1))', scope.eventId, questionId);
       return { kind: 'ok' };
     },
 
@@ -230,7 +232,7 @@ export function createGuestsBlock({ store, random, now, event, access }) {
     // C-04 delete text. Ids only; no answer text leaves the block (NFR1.1).
     answeredQuestionIds() {
       return store
-        .all("SELECT DISTINCT question_id FROM answer WHERE TRIM(text) <> ''")
+        .all("SELECT DISTINCT question_id FROM answer WHERE TRIM(text) <> '' AND guest_id IN (SELECT guest_id FROM guest WHERE (?1 IS NULL OR event_id = ?1))", scope.eventId)
         .map((row) => row.question_id);
     },
 
@@ -249,16 +251,16 @@ export function createGuestsBlock({ store, random, now, event, access }) {
     // integer leaves the block.
     countMissingRequired() {
       const answers = store
-        .all('SELECT guest_id, question_id, text FROM answer')
+        .all('SELECT guest_id, question_id, text FROM answer WHERE guest_id IN (SELECT guest_id FROM guest WHERE (?1 IS NULL OR event_id = ?1))', scope.eventId)
         .map((row) => ({ guestId: row.guest_id, questionId: row.question_id, text: row.text }));
-      const guestIds = store.all('SELECT guest_id FROM guest').map((row) => row.guest_id);
+      const guestIds = store.all('SELECT guest_id FROM guest WHERE (?1 IS NULL OR event_id = ?1)', scope.eventId).map((row) => row.guest_id);
       return countMissingRequiredFrom(guestIds, event.listQuestions(), answers);
     },
 
     // U2 BR5.1: answers, then guests (foreign-key order).
     clearAll() {
-      store.run('DELETE FROM answer');
-      store.run('DELETE FROM guest');
+      store.run('DELETE FROM answer WHERE guest_id IN (SELECT guest_id FROM guest WHERE (?1 IS NULL OR event_id = ?1))', scope.eventId);
+      store.run('DELETE FROM guest WHERE (?1 IS NULL OR event_id = ?1)', scope.eventId);
       return { kind: 'ok' };
     }
   };

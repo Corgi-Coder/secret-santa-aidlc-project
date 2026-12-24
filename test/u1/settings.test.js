@@ -14,6 +14,7 @@ test('defaults apply when only the base address is set', () => {
     port: 8080,
     hostPort: 8081,
     demo: false, // owner request 2026-12-24: SANTA_DEMO defaults to off
+    maxEvents: 50, // owner request 2026-12-24: SANTA_MAX_EVENTS defaults to 50
     dbPath: resolve(CWD, 'data/santa.db'),
     logPath: resolve(CWD, 'data/errors.log'),
     backupDir: resolve(CWD, 'data/backups')

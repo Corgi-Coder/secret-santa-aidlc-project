@@ -34,7 +34,7 @@ test('creates the six tables with the named columns on an empty file', () => {
       .map((row) => row.name);
     assert.deepEqual(tables, ['answer', 'event', 'guest', 'link_secret', 'match', 'question']);
     assert.deepEqual(columnsOf(store, 'event'), [
-      'event_id', 'name', 'gift_expectations', 'organizer_takes_part', 'status', 'created_at'
+      'event_id', 'name', 'gift_expectations', 'organizer_takes_part', 'status', 'created_at', 'event_date' // owner request 2026-12-24
     ]);
     assert.deepEqual(columnsOf(store, 'question'), [
       'question_id', 'event_id', 'text', 'required', 'position'
@@ -44,7 +44,7 @@ test('creates the six tables with the named columns on an empty file', () => {
     ]);
     assert.deepEqual(columnsOf(store, 'answer'), ['answer_id', 'guest_id', 'question_id', 'text']);
     assert.deepEqual(columnsOf(store, 'match'), ['giver_guest_id', 'recipient_guest_id', 'drawn_at']);
-    assert.deepEqual(columnsOf(store, 'link_secret'), ['secret', 'kind', 'subject_id', 'created_at']);
+    assert.deepEqual(columnsOf(store, 'link_secret'), ['secret', 'kind', 'subject_id', 'created_at', 'event_id']); // owner request 2026-12-24
   } finally {
     store.close();
   }

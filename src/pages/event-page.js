@@ -48,5 +48,5 @@ ${submitButton({ text: 'Join', submittingText: 'Joining…', testId: 'join-butto
 ${event.giftExpectations ? html`<p class="gift-expectations">Gift expectations: ${event.giftExpectations}</p>` : ''}
 ${joinedCount === undefined ? '' : html`<p class="joined-count" data-testid="joined-count">${joinedCountText(joinedCount)}</p>`}
 ${joinArea}`;
-  return layout({ title: event.name, eventName: event.name, body });
+  return layout({ title: event.name, eventName: event.name, eventDate: event.eventDate, body });
 }

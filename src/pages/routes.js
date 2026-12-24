@@ -18,7 +18,7 @@
 // handler that read a body opens its own transaction and resolves the
 // secret again inside it, so a withdrawal that committed meanwhile is seen
 // (NFR10.4).
-import { renderCreateEvent } from './create-event.js';
+import { renderCreateEvent, renderEventsFull } from './create-event.js';
 import { renderDemoHome } from '../demo.js';
 import { renderOrganizer } from './organizer.js';
 import { renderEventPage } from './event-page.js';
@@ -29,7 +29,6 @@ import { renderWithdrawConfirm } from './withdraw.js';
 import { renderMatch } from './match.js';
 import { codeName } from '../logic/whimsy.js';
 import { NOT_FOUND_PAGE } from './not-found.js';
-import { EVENT_EXISTS_PAGE } from './event-exists.js';
 import { renderOrganizerJoin } from './organizer-join.js';
 import { renderDeleteConfirm, createDeleteEvent } from './delete-event.js';
 import { renderDeleted } from './deleted.js';
@@ -40,7 +39,32 @@ import { orderNames, orderForPicker, createNameCollator } from '../logic/names.j
 import { pickEntryFields } from '../logic/entry.js';
 import { MAX_GUESTS } from '../blocks/guests.js';
 import { MAX_QUESTIONS } from '../logic/questions.js';
-import { renderHostOrganizer, renderHostNoEvent } from './host-organizer.js';
+import { renderHostOrganizer, renderHostNoEvent, renderHostEvents } from './host-organizer.js';
+import { CREATE_LIMIT, CREATE_LIMIT_MESSAGE } from '../blocks/event.js';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+// Owner request 2026-12-24: at most CREATE_LIMIT new events in any hour,
+// across the whole site (behind Tailscale Funnel every visitor arrives from
+// the same address, so a per-visitor count would not work). Held in memory.
+export function createCreationLimit({ now, limit = CREATE_LIMIT, windowMs = HOUR_MS }) {
+  let times = [];
+  const recent = () => {
+    const at = Date.parse(now());
+    times = times.filter((time) => at - time < windowMs);
+    return at;
+  };
+  return {
+    allowed: () => {
+      recent();
+      return times.length < limit;
+    },
+    record: () => {
+      const at = recent(); // before push: recent() replaces the array
+      times.push(at);
+    }
+  };
+}
 
 const STATUS_FOR = { invalid: 400, 'not-allowed': 409 };
 
@@ -66,7 +90,10 @@ function joinValues(form, questions) {
   return { values, input: { name: values.name, email: values.email, answers } };
 }
 
-export function createRoutes({ settings, store, event, guests, draw, access, log, leftovers, demo = null }) {
+export function createRoutes({ settings, store, event, guests, draw, access, log, leftovers, demo = null, now = () => new Date().toISOString() }) {
+  const creationLimit = createCreationLimit({ now });
+  // Owner request 2026-12-24: the form while there is room, else the full page.
+  const startPage = () => (event.countEvents() >= event.maxEvents ? page(200, renderEventsFull()) : page(200, renderCreateEvent()));
   const link = (path) => `${settings.baseUrl}${path}`; // BR2.4
   const nameCollator = createNameCollator(); // made once (performance-design.md)
   const saves = createOrganizerSaves({ store, event, guests, access });
@@ -177,8 +204,9 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
         {
           method: 'GET',
           pattern: [],
-          handle: () => (event.getEvent() ? page(200, renderDemoHome()) : page(200, renderCreateEvent()))
+          handle: () => (demo.hasSample() ? page(200, renderDemoHome()) : startPage())
         },
+        { method: 'GET', pattern: ['new'], handle: startPage },
         ...['organizer', 'join', 'guest'].map((which) => ({
           method: 'GET',
           pattern: ['demo', which],
@@ -190,31 +218,37 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
   return [
     ...demoRoutes,
     {
-      // W1, BR1.1: S8 while an event exists, otherwise S1.
+      // W1, BR1.1; owner request 2026-12-24: S1 whenever there is room for
+      // another event.
       method: 'GET',
       pattern: [],
-      handle: () => (event.getEvent() ? page(200, EVENT_EXISTS_PAGE) : page(200, renderCreateEvent()))
+      handle: startPage
     },
     {
-      // WF2 (US1.1, BR1.3); U2 BR1.1: a second event shows S8.
+      // WF2 (US1.1); owner request 2026-12-24: within the event cap and the
+      // hourly creation limit, which keeps what was typed.
       method: 'POST',
       pattern: ['events'],
       crossSiteCheck: true,
       handle: ({ form }) => {
-        const values = pick(form, ['name', 'giftExpectations', 'takingPart', ...NEW_QUESTION_FIELDS]);
+        const values = pick(form, ['name', 'giftExpectations', 'takingPart', 'eventDate', ...NEW_QUESTION_FIELDS]);
+        if (!creationLimit.allowed()) {
+          return page(429, renderCreateEvent({ values, errors: [{ field: null, message: CREATE_LIMIT_MESSAGE }] }));
+        }
         const outcome = store.inTransaction(() => {
           const created = event.createEvent({ ...values, questions: newQuestionRows(values) });
           if (created.kind !== 'ok') {
             return created;
           }
-          return { kind: 'ok', secret: access.createOrganizerSecret() }; // BR1.3: same transaction
+          return { kind: 'ok', secret: access.createOrganizerSecret(created.event.eventId) }; // BR1.3: same transaction
         });
         if (outcome.kind === 'ok') {
+          creationLimit.record();
           leftovers.clear(); // U2 security-design.md: a new event clears the leftover page
           return redirect(`/o/${outcome.secret}`);
         }
-        if (outcome.reason === 'event-exists') {
-          return page(409, EVENT_EXISTS_PAGE);
+        if (outcome.reason === 'full') {
+          return page(409, renderEventsFull());
         }
         const errors = outcome.kind === 'invalid' ? outcome.fields : [{ field: null, message: outcome.message }];
         return page(STATUS_FOR[outcome.kind], renderCreateEvent({ values, errors }));
@@ -283,6 +317,7 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
     { method: 'PATCH', pattern: ['o', ':secret', 'questions', ':questionId'], organizer: true, json: true, body: 'json', handle: saves.updateQuestion },
     { method: 'DELETE', pattern: ['o', ':secret', 'questions', ':questionId'], organizer: true, json: true, body: 'none', handle: saves.deleteQuestion },
     { method: 'PUT', pattern: ['o', ':secret', 'take-part'], organizer: true, json: true, body: 'json', handle: saves.setTakingPart },
+    { method: 'PATCH', pattern: ['o', ':secret', 'date'], organizer: true, json: true, body: 'json', handle: saves.saveDate }, // owner request 2026-12-24
     {
       // U2 W5 step 2, BR4.2: the organizer-mode join form.
       method: 'GET',
@@ -532,8 +567,18 @@ export function createRoutes({ settings, store, event, guests, draw, access, log
 // server shell's host check (BR2.1). Two reads, no write (NFR7.2): the event,
 // then the organizer secret. After a delete both are gone, so the no-event
 // page shows (NFR8.1).
+// Owner request 2026-12-24: with two or more events, a list of them all.
 export function createHostPage({ settings, event, access, localUrl }) {
   return () => {
+    const events = event.listEvents();
+    if (events.length > 1) {
+      const secrets = access.organizerSecretsByEvent();
+      return page(200, renderHostEvents({
+        events: events.map((item) => ({ name: item.name, eventDate: item.eventDate, organizerLink: `${settings.baseUrl}/o/${secrets.get(item.eventId)}` })),
+        maxEvents: event.maxEvents,
+        createUrl: localUrl()
+      }));
+    }
     const current = event.getEvent();
     const secret = current ? access.organizerSecret() : null;
     if (!current || !secret) {

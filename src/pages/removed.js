@@ -5,5 +5,5 @@ import { html, layout } from './render.js';
 export function renderRemoved({ event }) {
   const body = html`<h1>This entry was removed.</h1>
 <p>You withdrew from this event. <a href="/e/${event.eventId}" data-testid="removed-event-link">Go to the event page</a></p>`;
-  return layout({ title: 'Entry removed', eventName: event.name, body });
+  return layout({ title: 'Entry removed', eventName: event.name, eventDate: event.eventDate, body });
 }

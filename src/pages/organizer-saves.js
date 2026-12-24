@@ -41,6 +41,16 @@ export function createOrganizerSaves({ store, event, guests, access }) {
       return outcome.kind === 'ok' ? jsonAnswer(200, { value: outcome.event.giftExpectations }) : refusal(outcome);
     },
 
+    // Owner request 2026-12-24: the party date; '' clears it. Answers the
+    // stored value, '' for none.
+    saveDate({ params, json }) {
+      if (!isString(json.value)) {
+        return INVALID_JSON;
+      }
+      const outcome = asOrganizer(params.secret, () => event.setEventDate(json.value));
+      return outcome.kind === 'ok' ? jsonAnswer(200, { value: outcome.event.eventDate ?? '' }) : refusal(outcome);
+    },
+
     // W4 Add, BR2.1, NFR9.2.
     addQuestion({ params, json }) {
       if (!isString(json.text) || !isBoolean(json.required)) {

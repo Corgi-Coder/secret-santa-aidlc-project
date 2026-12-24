@@ -5,5 +5,5 @@ import { JOIN_CLOSED_MESSAGE } from '../blocks/guests.js';
 export function renderJoinClosed({ event }) {
   const body = html`<h1>${event.name}</h1>
 <p class="status-message status-info" data-testid="join-closed">${JOIN_CLOSED_MESSAGE}</p>`;
-  return layout({ title: event.name, eventName: event.name, body });
+  return layout({ title: event.name, eventName: event.name, eventDate: event.eventDate, body });
 }

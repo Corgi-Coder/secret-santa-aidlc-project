@@ -530,3 +530,24 @@ test('start() wires the organizer page only when it is there, using the window\'
   assert.deepEqual(calls, [['PATCH', '/o/S/expectations']]);
   assert.doesNotThrow(() => start(el('body'), {}, win), 'a page without the organizer sections is fine');
 });
+
+// ---- Party date (owner request 2026-12-24) -------------------------------
+test('picking a party date saves it at once, and an unchanged date is not sent again', async () => {
+  const doc = el('body', {}, [
+    el('div', { class: 'save-field', 'data-save-scope': '' }, [
+      el('input', { type: 'date', value: '', 'data-save-url': '/o/S/date', 'data-testid': 'event-date-input' }),
+      el('span', { 'aria-live': 'polite', 'data-save-status': '', 'data-testid': 'date-save-status' })
+    ])
+  ]);
+  const network = fakeFetch(() => ({ status: 200, data: { value: '2026-12-20' } }));
+  startOrganizer(doc, { fetchFn: network.fetchFn, reload: () => {} });
+  const field = byTestId(doc, 'event-date-input');
+  field.value = '2026-12-20';
+  fire(field, 'change');
+  await settle();
+  await settle();
+  assert.equal(byTestId(doc, 'date-save-status').textContent, 'Saved ✓');
+  fire(field, 'blur');
+  await settle();
+  assert.deepEqual(network.calls, [{ url: '/o/S/date', method: 'PATCH', body: { value: '2026-12-20' }, headers: { 'content-type': 'application/json' } }]);
+});

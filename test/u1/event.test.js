@@ -1,7 +1,7 @@
 // Event block: create once, lock once (BR1.3, BR1.4, BR1.5).
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBlocks } from './helpers/blocks.js';
+import { makeBlocks, realRandom } from './helpers/blocks.js';
 import { seedQuestions } from './helpers/index.js';
 
 let blocks;
@@ -22,7 +22,8 @@ test('createEvent stores an open event with a random 22-character id (BR1.3, BR2
     giftExpectations: 'About $20.',
     organizerTakesPart: true,
     status: 'open',
-    createdAt: '2026-12-18T10:00:00.000Z'
+    createdAt: '2026-12-18T10:00:00.000Z',
+    eventDate: null // owner request 2026-12-24: the optional party date
   });
 });
 
@@ -58,19 +59,23 @@ test('getEvent is null and isDrawn false before any event exists', async () => {
   assert.equal(blocks.event.isDrawn(), false);
 });
 
-test('a second event is refused as event-exists and nothing changes (BR1.3)', async () => {
+// Owner request 2026-12-24: several events at once replace BR1.3's one
+// event; a second event is refused only at the cap.
+test('a second event is stored beside the first; at the cap it is refused as full', async () => {
   blocks = await makeBlocks();
   blocks.store.inTransaction(() => blocks.event.createEvent(INPUT));
-  const outcome = blocks.store.inTransaction(() =>
-    blocks.event.createEvent({ ...INPUT, name: 'Another' })
-  );
-  assert.deepEqual(outcome, {
+  const second = blocks.store.inTransaction(() => blocks.event.createEvent({ ...INPUT, name: 'Another' }));
+  assert.equal(second.kind, 'ok');
+  assert.equal(second.event.name, 'Another');
+  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM event').n, 2);
+  const { createEventBlock, EVENTS_FULL_MESSAGE } = await import('../../src/blocks/event.js');
+  const capped = createEventBlock({ store: blocks.store, random: realRandom, now: () => '2026-12-18T10:00:00.000Z', maxEvents: 2 });
+  assert.deepEqual(blocks.store.inTransaction(() => capped.createEvent({ ...INPUT, name: 'Third' })), {
     kind: 'not-allowed',
-    reason: 'event-exists',
-    message: 'An event is already set up.'
+    reason: 'full',
+    message: EVENTS_FULL_MESSAGE
   });
-  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM event').n, 1);
-  assert.equal(blocks.event.getEvent().name, 'Office Party');
+  assert.equal(blocks.store.get('SELECT COUNT(*) AS n FROM event').n, 2);
 });
 
 test('lock moves open to drawn once and refuses a second time (BR1.4)', async () => {
